@@ -60,6 +60,15 @@ test('saves reports and prefers the latest report of the preceding outline sessi
   assert.equal(JSON.parse(memory.get('sunny-session-reports')).length, 3);
 });
 
+test('returns the latest report for the current session', () => {
+  memory.clear();
+  const path = outline[0].path;
+  manager.saveSessionReport(path, report('older', '2024-01-01T00:00:00Z'));
+  manager.saveSessionReport(path, report('latest', '2024-01-02T00:00:00Z'));
+  manager.saveSessionReport(outline[1].path, report('other', '2025-01-01T00:00:00Z'));
+  assert.equal(manager.latestSessionReport(path).report.summary, 'latest');
+});
+
 test('falls back to the most recently active reported session, excluding the current session', () => {
   memory.clear();
   manager.saveSessionReport(outline[0].path, report('recent', '2025-03-01T00:00:00Z'));

@@ -32,7 +32,18 @@ export async function readChatStream(
   let seenUsage = false;
   const processLine = (line: string) => {
     if (!line.trim()) return;
-    const event: unknown = JSON.parse(line);
+    let event: unknown;
+    try {
+      event = JSON.parse(line);
+    } catch (parseError) {
+      console.error('[Sunny] Failed to parse stream event:', {
+        line: line.substring(0, 100),
+        error: parseError instanceof Error ? parseError.message : String(parseError),
+      });
+      throw new Error(
+        `Invalid JSON in stream (may indicate truncated response). First 50 chars: ${line.substring(0, 50)}`,
+      );
+    }
     if (!event || typeof event !== 'object' || !('type' in event)) {
       throw new Error('Invalid chat stream event.');
     }
@@ -65,8 +76,14 @@ export async function readChatStream(
       lines.forEach(processLine);
       if (done) break;
     }
-    if (buffer.trim()) processLine(buffer);
-    if (!seenUsage) console.warn('[Sunny] Language model stream did not include usage.');
+    if (buffer.trim()) {
+      console.warn('[Sunny] Incomplete stream buffer at end (may indicate truncated response):', {
+        remaining: buffer.substring(0, 100),
+      });
+      processLine(buffer);
+    }
+    if (!seenUsage)
+      console.warn('[Sunny] Language model stream did not include usage (may indicate truncation).');
   } finally {
     console.log('[Sunny] LLM response:', JSON.stringify({ raw: rawResponse }));
   }

@@ -88,46 +88,86 @@
     console.log(`[Sunny] ✗ Cache miss, calling API...`);
     const usageId = onUsageStart(group);
     
-    const response = await fetch('/.netlify/functions/tts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text }),
-      signal,
-    });
-    
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(`Speech synthesis failed (${response.status}): ${body}`);
-    }
-    
-    const blob = await response.blob();
-    console.log(`[Sunny] API response: ${blob.size} bytes`);
-    
-    // Cache in appropriate tier
-    if (text.length <= 50) {
-      shortCache.set(text, blob);
-      console.log(`[Sunny] ✓ Cached in SHORT tier`);
-    } else if (text.length <= 200) {
-      longCache.set(text, blob);
-      console.log(`[Sunny] ✓ Cached in LONG tier`);
-    }
+    let lastError: Error | undefined;
+    // Retry up to 2 times on timeout or network errors
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (signal.aborted) throw new Error('Speech generation cancelled.');
+      try {
+        const response = await fetch('/.netlify/functions/tts', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text }),
+          signal,
+        });
+        
+        if (!response.ok) {
+          const body = await response.text();
+          lastError = new Error(`Speech synthesis failed (${response.status}): ${body}`);
+          // 504 Gateway Timeout - retry with backoff
+          if (response.status === 504) {
+            if (attempt < 2) {
+              const waitMs = 1000 * Math.pow(2, attempt); // Exponential backoff: 1s, 2s
+              console.warn(
+                `[Sunny] TTS timeout (attempt ${attempt + 1}/3), waiting ${waitMs}ms before retry...`
+              );
+              await new Promise((resolve) => setTimeout(resolve, waitMs));
+              continue;
+            }
+          }
+          // Retry on other 5xx errors, but not on 4xx client errors
+          if (response.status < 500 && response.status !== 504) throw lastError;
+          if (response.status >= 500 && response.status !== 504 && attempt < 2) {
+            console.warn(`[Sunny] TTS attempt ${attempt + 1} failed (${response.status}), retrying...`, lastError.message);
+            continue;
+          }
+          throw lastError;
+        }
+        
+        const blob = await response.blob();
+        console.log(`[Sunny] API response: ${blob.size} bytes`);
+        
+        // Cache in appropriate tier
+        if (text.length <= 50) {
+          shortCache.set(text, blob);
+          console.log(`[Sunny] ✓ Cached in SHORT tier`);
+        } else if (text.length <= 200) {
+          longCache.set(text, blob);
+          console.log(`[Sunny] ✓ Cached in LONG tier`);
+        }
 
-    const length = response.headers.get('x-sunny-tts-instruction-length');
-    if (length === null || !/^\d+$/.test(length)) {
-      console.warn('[Sunny] Speech usage estimate unavailable: missing instruction length.');
-      onUsage(usageId, {
-        service: 'tts',
-        model: 'gpt-4o-mini-tts',
-        inputTokens: null,
-        outputTokens: null,
-        audioSeconds: null,
-        estimatedTokens: true,
-        estimatedCostUsd: null,
-      });
-    } else {
-      onUsage(usageId, ttsUsage(text, Number(length)));
+        const length = response.headers.get('x-sunny-tts-instruction-length');
+        if (length === null || !/^\d+$/.test(length)) {
+          console.warn('[Sunny] Speech usage estimate unavailable: missing instruction length.');
+          onUsage(usageId, {
+            service: 'tts',
+            model: 'gpt-4o-mini-tts',
+            inputTokens: null,
+            outputTokens: null,
+            audioSeconds: null,
+            estimatedTokens: true,
+            estimatedCostUsd: null,
+          });
+        } else {
+          onUsage(usageId, ttsUsage(text, Number(length)));
+        }
+        return blob;
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        const isTimeout = lastError.message.includes('timeout') || lastError.message.includes('timed out');
+        const isNetwork = lastError.message.includes('Failed to fetch') || lastError.message.includes('NetworkError');
+        
+        if ((isTimeout || isNetwork) && attempt < 2) {
+          const waitMs = 500 * Math.pow(2, attempt); // Exponential backoff: 500ms, 1s
+          console.warn(
+            `[Sunny] TTS attempt ${attempt + 1}/${3} failed (${lastError.message}), retrying in ${waitMs}ms...`
+          );
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+        } else {
+          throw lastError;
+        }
+      }
     }
-    return blob;
+    throw lastError || new Error('Speech synthesis failed after retries.');
   }
 
   function prefetchSpeech(job: SpeechJob) {

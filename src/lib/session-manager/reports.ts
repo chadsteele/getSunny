@@ -126,6 +126,20 @@ export function saveSessionReport(path: string, report: SavedSessionReport): voi
   scheduleAnonymousSync();
 }
 
+export function latestSessionReport(path: string): SessionReportEntry | undefined {
+  if (!outline.some((session) => session.path === path)) {
+    throw new Error('The current session is not in the outline.');
+  }
+  const reports = readReports().filter((entry) => entry.path === path);
+  return reports.reduce<SessionReportEntry | undefined>(
+    (latest, entry) =>
+      latest === undefined || Date.parse(entry.generatedAt) >= Date.parse(latest.generatedAt)
+        ? entry
+        : latest,
+    undefined,
+  );
+}
+
 export function hasRatedReportSince(path: string, timestamp: string): boolean {
   if (!outline.some((session) => session.path === path)) {
     throw new Error('The current session is not in the outline.');

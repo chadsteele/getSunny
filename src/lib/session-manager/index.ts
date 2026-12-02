@@ -6,7 +6,12 @@ import type { ChatMessage } from '../chat-thread-store.svelte';
 import { scheduleAnonymousSync } from '../anonymous-sync';
 
 export { availableSessionPaths, selectSession } from './select-session';
-export { completedSessionEnds, priorSessionReport, saveSessionReport } from './reports';
+export {
+  completedSessionEnds,
+  latestSessionReport,
+  priorSessionReport,
+  saveSessionReport,
+} from './reports';
 export type { SavedSessionReport, SessionReportEntry } from './reports';
 export type { SessionProgress, SessionSelection } from './select-session';
 export { startsAtLeast18HoursAfterPreviousSession } from './condition';

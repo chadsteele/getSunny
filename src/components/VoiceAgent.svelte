@@ -16,6 +16,7 @@
   import type { BabyStep } from '../lib/sessions/types';
   import {
     createSessionChat,
+    latestSessionReport,
     priorSessionReport,
     saveSessionReport,
     sessionPrompts,
@@ -52,6 +53,9 @@
   let sunnySpeaking = $state(false);
   let responseInProgress = $state(false);
   let reportInProgress = false;
+  const reportTurnInterval = 10;
+  let turnsSinceReport = 0;
+  let promptReportContext = '';
   let microphoneMuted = $state(true);
   let speakerMuted = $state(false);
   let showUsage = $state(false);
@@ -90,22 +94,66 @@
       }));
   }
 
-  export async function generateReport() {
+  function refreshPromptReportContext() {
+    const latest = latestSessionReport(session.path);
+    promptReportContext = latest
+      ? `\n\nLatest session report (use only as background context):\n${JSON.stringify({
+          name: latest.report.name,
+          summary: latest.report.summary,
+          major_insights: latest.report.major_insights,
+          remaining_topics: latest.report.remaining_topics,
+          rank: latest.report.rank,
+          comments: latest.report.comments,
+        })}`
+      : '';
+  }
+
+  function compactConversationHistory() {
+    const latest = latestSessionReport(session.path);
+    if (!latest) return history();
+    const generatedAt = Date.parse(latest.generatedAt);
+    if (!Number.isFinite(generatedAt)) return history();
+    return history(
+      conversationMessages().filter(
+        ({ timestamp }) =>
+          timestamp !== undefined && Date.parse(timestamp) > generatedAt,
+      ),
+    );
+  }
+
+  export async function generateReport(): Promise<boolean> {
     if (reportInProgress) {
       console.warn('[Sunny] A session report is already being generated.');
-      return;
+      return false;
+    }
+    const messages = conversationMessages();
+    if (!messages.some(({ role }) => role === 'user')) {
+      console.warn('[Sunny] No conversation is available to report.');
+      return false;
     }
     reportInProgress = true;
     console.log('[Sunny] Generating session report...');
     try {
-      const messages = conversationMessages();
+      const latest = latestSessionReport(session.path);
+      const generatedAt = latest ? Date.parse(latest.generatedAt) : NaN;
+      const recentMessages =
+        Number.isFinite(generatedAt)
+          ? messages.filter(
+              ({ timestamp }) =>
+                timestamp !== undefined &&
+                Date.parse(timestamp) > generatedAt,
+            )
+          : messages;
       const context = sessionContext(session, undefined);
+      const latestReportContext = latest
+        ? `\n\nLatest report for this session (use only as context and update it with the newer conversation):\n${JSON.stringify(latest.report)}`
+        : '';
       const timestamps = reportTimestamps(messages);
       const group = crypto.randomUUID();
       const usageId = startUsage('llm', group);
       const response = await requestChatStream({
-        systemPrompt: `${reportSystemPrompt}\n\nConversation messages are JSON objects with a text field.\n\n${contextInstruction(context)}`,
-        history: history(messages),
+        systemPrompt: `${reportSystemPrompt}${latestReportContext}\n\nConversation messages are JSON objects with a text field.\n\n${contextInstruction(context)}`,
+        history: history(recentMessages),
         prompt: JSON.stringify({ request: 'Produce the session report as JSON.' }),
       });
       let text = '';
@@ -124,23 +172,27 @@
         usage,
       };
       saveSessionReport(session.path, report);
+      turnsSinceReport = 0;
+      refreshPromptReportContext();
       console.log('[Sunny] Session report:\n' + JSON.stringify(report, null, 2));
+      return true;
     } catch (error) {
       console.error('[Sunny] Session report failed:', error);
+      return false;
     } finally {
       reportInProgress = false;
     }
   }
 
-  async function streamResponse(prompt: string, conversationHistory: ReturnType<typeof history>) {
+  async function streamResponse(prompt: string) {
     const group = crypto.randomUUID();
     const assistantId = chatThread.add('assistant', '...', group);
     if (assistantId === undefined) throw new Error('Unable to create assistant message.');
     const usageId = startUsage('llm', group);
     console.log('[Sunny] LLM SaaS request started');
     const response = await requestChatStream({
-      systemPrompt: `${systemPrompt}\n\nConversation messages are JSON objects with a text field.\n\n${spokenJsonInstruction}`,
-      history: conversationHistory,
+      systemPrompt: `${systemPrompt}${promptReportContext}\n\nConversation messages are JSON objects with a text field.\n\n${spokenJsonInstruction}`,
+      history: compactConversationHistory(),
       prompt: JSON.stringify({ text: prompt }),
     });
     if (!response.ok || !response.body) {
@@ -237,16 +289,27 @@
         return;
       }
       microphoneGuidance = '';
-      const conversationHistory = history();
       chatThread.add('user', transcript, group);
-      await streamResponse(transcript, conversationHistory);
+      await streamResponse(transcript);
+      turnsSinceReport += 1;
+      if (turnsSinceReport >= reportTurnInterval) {
+        await generateReport();
+        refreshPromptReportContext();
+      }
     } catch (error) {
       if (version !== conversationVersion) return;
       console.error('[Sunny] Remote voice pipeline failed:', error);
       stopConversation();
       speaker.stop();
       microphoneMuted = true;
-      reportStatus(error instanceof Error ? error.message : 'Voice request failed.', 'error');
+      let userMessage = 'Voice request failed.';
+      if (error instanceof Error) {
+        userMessage = error.message;
+        if (userMessage.includes('truncated')) {
+          userMessage = 'Response incomplete. Your computer may be low on disk space. Please check and try again.';
+        }
+      }
+      reportStatus(userMessage, 'error');
     } finally {
       if (transcriptionAbort === controller) transcriptionAbort = undefined;
       responseInProgress = false;
@@ -289,6 +352,9 @@
     stopConversation();
     microphoneMuted = true;
     reportStatus("Be sure and unmute when you're ready to talk again", 'paused');
+    void generateReport().then((saved) => {
+      if (saved) refreshPromptReportContext();
+    });
   }
 
   async function startConversation() {
@@ -312,6 +378,9 @@
     microphoneMuted = !microphoneMuted;
     if (microphoneMuted) {
       stopConversation();
+      void generateReport().then((saved) => {
+        if (saved) refreshPromptReportContext();
+      });
       return;
     }
     try {
@@ -418,6 +487,19 @@
   }
 
   async function loadPrompt(playIntro: boolean) {
+    refreshPromptReportContext();
+    const latest = latestSessionReport(session.path);
+    const generatedAt = latest ? Date.parse(latest.generatedAt) : NaN;
+    const currentTurns = conversationMessages().filter(
+      ({ role, timestamp }) =>
+        role === 'user' &&
+        (!Number.isFinite(generatedAt) ||
+          (timestamp !== undefined && Date.parse(timestamp) > generatedAt)),
+    ).length;
+    turnsSinceReport = currentTurns;
+    if (turnsSinceReport >= reportTurnInterval) {
+      void generateReport();
+    }
     const { opening, prompt } = sessionPrompts(session);
     const context = sessionContext(session, priorSessionReport(session.path));
     systemPrompt = `${prompt}\n\n${voiceCapabilityInstruction}\n\n${contextInstruction(context)}`;

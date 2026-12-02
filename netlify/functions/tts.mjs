@@ -16,6 +16,9 @@ export default async function tts(request) {
     if (typeof text !== 'string' || !text.trim()) {
       return Response.json({ error: 'Text is required' }, { status: 400 });
     }
+    
+    console.log(`[tts] Generating speech for text (${text.length} chars)`);
+    const startTime = Date.now();
     const speech = await new OpenAI({ apiKey }).audio.speech.create({
       model: 'gpt-4o-mini-tts',
       voice: 'nova',
@@ -24,6 +27,9 @@ export default async function tts(request) {
       instructions,
       response_format: 'mp3',
     });
+    const duration = Date.now() - startTime;
+    console.log(`[tts] OpenAI response received in ${duration}ms`);
+    
     const buffer = await speech.arrayBuffer();
     const isCacheable = text.length <= 200;
     return new Response(buffer, {
@@ -31,10 +37,17 @@ export default async function tts(request) {
         'content-type': 'audio/mpeg',
         'cache-control': isCacheable ? 'public, max-age=31536000' : 'no-store',
         'x-sunny-tts-instruction-length': String(instructions.length),
+        'x-sunny-tts-duration-ms': String(duration),
       },
     });
   } catch (error) {
     console.error('[tts] OpenAI request failed:', error);
-    return Response.json({ error: 'Speech synthesis failed' }, { status: 502 });
+    const message = error instanceof Error ? error.message : String(error);
+    const isTimeout = message.includes('timeout') || message.includes('timed out');
+    const status = isTimeout ? 504 : 502;
+    return Response.json(
+      { error: `Speech synthesis failed${isTimeout ? ' (timeout)' : ''}` },
+      { status }
+    );
   }
 }

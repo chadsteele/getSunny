@@ -10,6 +10,7 @@ object with exactly these fields:
   "phonetic_name": string or null,
   "summary": string,
   "major_insights": string or null,
+  "remaining_topics": string or null,
   "rank": integer from 1 to 5 or null,
   "comments": string or null
 }
@@ -26,6 +27,7 @@ export interface SessionReport {
   summary: string;
   major_insights: string | null;
   rank: number | null;
+  remaining_topics: string | null;
   comments: string | null;
 }
 
@@ -81,6 +83,7 @@ export function parseSessionReport(text: string): SessionReport {
     summary,
     major_insights: 'major_insights' in value && (typeof value.major_insights === 'string' || value.major_insights === null) ? value.major_insights : null,
     rank,
+    remaining_topics: 'remaining_topics' in value && (typeof value.remaining_topics === 'string' || value.remaining_topics === null) ? value.remaining_topics : null,
     comments,
   };
 }
