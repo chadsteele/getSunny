@@ -112,6 +112,13 @@ export function createChatThreadStore(storageKey = DEFAULT_STORAGE_KEY, onPersis
     persist();
   }
 
+  function deleteBubble(messageId: number) {
+    const message = messages.find(({ id }) => id === messageId);
+    if (!message) return;
+    message.deleted = true;
+    persist();
+  }
+
   function clear() {
     const updated = messages.map((message) => ({ ...message, deleted: true }));
     if (typeof localStorage === 'undefined') throw new Error('Browser storage is unavailable.');
@@ -153,6 +160,7 @@ export function createChatThreadStore(storageKey = DEFAULT_STORAGE_KEY, onPersis
     updateUsage,
     setUsageGroup,
     update,
+    deleteBubble,
     clear,
     removeMessagesBefore,
   };

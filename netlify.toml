@@ -5,14 +5,13 @@
 [build.environment]
   NODE_VERSION = "22"
 
-[[functions]]
+[functions]
   node_bundler = "esbuild"
-  name = "tts"
+
+[functions.tts]
   memory = 1024
 
-[[functions]]
-  node_bundler = "esbuild"
-  name = "chat-stream"
+[functions.chat-stream]
   memory = 1024
 
 [[headers]]

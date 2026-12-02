@@ -25,6 +25,41 @@ export function normalizeForSpeech(text: string) {
     .replace(allCapsWord, (word) => `${[...word].join('. ')}.`);
 }
 
+export function splitResponseIntoBubbles(text: string): string[] {
+  if (!text.trim()) return [];
+
+  const paragraphs = text.split(/\n\s*\n+/).filter((p) => p.trim().length > 0);
+  console.log('[splitResponseIntoBubbles] Split into paragraphs:', {
+    inputLength: text.length,
+    paragraphCount: paragraphs.length,
+    paragraphLengths: paragraphs.map((p) => p.length),
+  });
+
+  if (paragraphs.length <= 1) {
+    const sentences = splitSentences(text).sentences;
+    console.log('[splitResponseIntoBubbles] Single paragraph, sentence count:', sentences.length);
+    if (sentences.length <= 3) return [text.trim()];
+
+    const bubbles: string[] = [];
+    let currentBubble: string[] = [];
+    for (const sentence of sentences) {
+      currentBubble.push(sentence);
+      if (currentBubble.length >= 3) {
+        bubbles.push(currentBubble.join(' '));
+        currentBubble = [];
+      }
+    }
+    if (currentBubble.length > 0) {
+      bubbles.push(currentBubble.join(' '));
+    }
+    console.log('[splitResponseIntoBubbles] Created', bubbles.length, 'sentence-based bubbles');
+    return bubbles.filter((b) => b.trim().length > 0);
+  }
+
+  console.log('[splitResponseIntoBubbles] Returning', paragraphs.length, 'paragraph-based bubbles');
+  return paragraphs.map((p) => p.trim());
+}
+
 const bulletStart = /^(?:[-*+]|\d+[.)])\s+/;
 const nextBullet = /\n\s*(?:[-*+]|\d+[.)])\s+/;
 const sentenceEnd = /[.!?](?:\s|$)/;

@@ -37,7 +37,7 @@
   let chatThread: HTMLDivElement | undefined;
   let skipNextHighlightScroll = false;
   const visibleMessages = $derived.by(() => {
-    const chatMessages = messages.filter((message) => message.role !== 'status');
+    const chatMessages = messages.filter((message) => message.role !== 'status' && !message.deleted);
     return chatMessages.slice(-5);
   });
 

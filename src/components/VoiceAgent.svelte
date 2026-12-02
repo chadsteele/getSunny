@@ -6,7 +6,7 @@
   import Speaker from './Speaker.svelte';
   import Footer from './Footer.svelte';
   import Sparkle from './Sparkle.svelte';
-  import { splitSentences } from '../lib/speech-text';
+  import { splitSentences, splitResponseIntoBubbles } from '../lib/speech-text';
   import {
     parseSessionReport,
     reportSystemPrompt,
@@ -186,8 +186,8 @@
 
   async function streamResponse(prompt: string) {
     const group = crypto.randomUUID();
-    const assistantId = chatThread.add('assistant', '...', group);
-    if (assistantId === undefined) throw new Error('Unable to create assistant message.');
+    const placeholderId = chatThread.add('assistant', '...', group);
+    if (placeholderId === undefined) throw new Error('Unable to create assistant message.');
     const usageId = startUsage('llm', group);
     console.log('[Sunny] LLM SaaS request started');
     const response = await requestChatStream({
@@ -221,7 +221,7 @@
       if (!text) return;
       fullText += text;
       sentenceBuffer += text;
-      chatThread.update(assistantId, fullText);
+      chatThread.update(placeholderId, fullText);
       const split = splitSentences(sentenceBuffer);
       split.sentences.forEach(
         (sentence) => void speaker.speak(sentence, group, prepareFirstSpeech),
@@ -243,9 +243,35 @@
     console.log('[Sunny] LLM parsed response:', JSON.stringify(result));
     processText(remaining);
     const finalText = fullText.trim();
-    chatThread.update(assistantId, finalText);
     await speaker.speak(sentenceBuffer, group, prepareFirstSpeech);
-    console.log('[Sunny] LLM SaaS response complete');
+    
+    console.log('[Sunny] Before bubble split:', {
+      finalTextLength: finalText.length,
+      hasNewlines: finalText.includes('\n'),
+      firstNewlineAt: finalText.indexOf('\n'),
+      hasDoubleNewlines: /\n\s*\n+/.test(finalText),
+    });
+    chatThread.deleteBubble(placeholderId);
+    console.log('[Sunny] Deleted placeholder message:', placeholderId);
+    
+    const bubbles = splitResponseIntoBubbles(finalText);
+    console.log('[Sunny] About to add', bubbles.length, 'bubbles');
+    bubbles.forEach((bubble, index) => {
+      const id = chatThread.add('assistant', bubble, group);
+      console.log(`[Sunny] Added bubble ${index + 1}/${bubbles.length}:`, {
+        id,
+        length: bubble.length,
+        preview: bubble.substring(0, 60),
+      });
+    });
+    
+    // Queue all bubble sentences for prefetch (without playing)
+    console.log('[Sunny] Queueing bubbles for prefetch');
+    bubbles.forEach((bubble) => {
+      void speaker.speak(bubble, group, () => true);
+    });
+    
+    console.log('[Sunny] LLM SaaS response complete:', { bubbleCount: bubbles.length });
   }
 
   async function processRecording(audio: Blob) {
@@ -289,7 +315,8 @@
         return;
       }
       microphoneGuidance = '';
-      chatThread.add('user', transcript, group);
+      const userBubbles = splitResponseIntoBubbles(transcript);
+      userBubbles.forEach((bubble) => chatThread.add('user', bubble, group));
       await streamResponse(transcript);
       turnsSinceReport += 1;
       if (turnsSinceReport >= reportTurnInterval) {
@@ -424,8 +451,33 @@
     if (speakerMuted) return;
     speaker.stop();
     const group = message.usageGroup ?? crypto.randomUUID();
-    if (!message.usageGroup) chatThread.setUsageGroup(message.id, group);
-    void speaker.speak(message.content, group);
+    if (!message.usageGroup) {
+      chatThread.setUsageGroup(message.id, group);
+    }
+    
+    const relatedMessages = chatThread.messages
+      .filter((m) => m.usageGroup === group && m.role === 'assistant' && !m.deleted)
+      .sort((a, b) => a.id - b.id);
+    
+    console.log('[Sunny] Replaying assistant bubbles:', {
+      clickedMessageId: message.id,
+      usageGroup: group,
+      relatedBubbleCount: relatedMessages.length,
+      bubbles: relatedMessages.map((m) => ({ id: m.id, length: m.content.length, preview: m.content.substring(0, 40) })),
+    });
+    
+    if (relatedMessages.length === 0) {
+      console.warn('[Sunny] No related messages found, playing clicked message only');
+      void speaker.speak(message.content, group);
+      return;
+    }
+    
+    // Start speaking immediately with onReady = () => true for all bubbles
+    // TTS prefetch starts as sentences are queued, playback starts ASAP
+    // Subsequent bubbles' sentences prefetch while earlier bubbles are playing
+    relatedMessages.forEach((msg) => {
+      void speaker.speak(msg.content, group, () => true);
+    });
   }
 
   function handleSpeakingSentence(sentence: string, keepBottom: boolean) {
