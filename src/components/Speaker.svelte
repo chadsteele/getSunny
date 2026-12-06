@@ -35,6 +35,9 @@
 
   let audio: HTMLAudioElement | undefined;
   let audioUrl: string | undefined;
+  let audioContext: AudioContext | undefined;
+  let audioBuffer: AudioBuffer | undefined;
+  let sourceNode: AudioBufferSourceNode | undefined;
   let speechQueue = Promise.resolve();
   let speechFetchQueue = Promise.resolve();
   let cancelled = false;
@@ -212,50 +215,66 @@
   ) {
     if (muted || requestVersion !== playbackVersion) return;
     if (!job.result) throw new Error('Speech request was not started.');
+    
     const result = await job.result;
     if (muted || requestVersion !== playbackVersion) return;
     if ('error' in result) throw result.error;
     const { blob } = result;
+    
     cancelled = false;
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
-    audioUrl = URL.createObjectURL(blob);
-    audio ??= new Audio();
-    audio.src = audioUrl;
-    audio.muted = muted;
-    const keepBottom = (await onReady?.()) === true;
-    if (muted || requestVersion !== playbackVersion) return;
-    onSpeakingSentence?.(text, keepBottom);
-    onVisualizerStart(audio);
+    
+    // Try WebAudio for gapless playback, fall back to HTML Audio
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+    
     try {
+      const arrayBuffer = await blob.arrayBuffer();
+      audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    } catch {
+      // Fall back to HTML Audio if WebAudio fails
+      if (!audio) {
+        audio = new Audio();
+        audio.muted = muted;
+      }
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl = URL.createObjectURL(blob);
+      audio.src = audioUrl;
+      
+      const keepBottom = (onReady?.()) === true;
+      if (muted || requestVersion !== playbackVersion) return;
+      onSpeakingSentence?.(text, keepBottom);
+      onVisualizerStart(audio);
+      
       try {
         await audio.play();
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'NotAllowedError')) throw error;
-        let playbackStarted = false;
-        if (playbackUnlocked) {
-          try {
-            await audio.play();
-            playbackStarted = true;
-          } catch {
-            // Continue waiting for a user gesture if the earlier gesture did not unlock playback.
-          }
-        }
-        if (!playbackStarted) {
-          onPlaybackBlocked?.();
-          await new Promise<void>((resolve) => {
-            pendingPlaybackResolve = resolve;
-          });
-        }
-        if (muted || requestVersion !== playbackVersion) return;
-        await audio.play();
+        await new Promise<void>((resolve, reject) => {
+          audio!.onended = () => resolve();
+          audio!.onerror = () => reject(new Error('Speech audio playback failed.'));
+        });
+      } finally {
+        onSpeakingEnd?.();
+        onVisualizerStop();
       }
-      onPlaybackStarted?.();
-      await new Promise<void>((resolve, reject) => {
-        audio!.onended = () => resolve();
-        audio!.onerror = () => reject(new Error('Speech audio playback failed.'));
-        audio!.onpause = () => {
-          if (cancelled) resolve();
-        };
+      return;
+    }
+    
+    const keepBottom = (onReady?.()) === true;
+    if (muted || requestVersion !== playbackVersion) return;
+    onSpeakingSentence?.(text, keepBottom);
+    
+    // Use WebAudio for playback (gapless)
+    if (!audioContext) return;
+    sourceNode = audioContext.createBufferSource();
+    sourceNode.buffer = audioBuffer;
+    sourceNode.connect(audioContext.destination);
+    
+    onVisualizerStart(new Audio()); // Fake audio element for visualizer
+    
+    try {
+      sourceNode.start(0);
+      await new Promise<void>((resolve) => {
+        sourceNode!.onended = () => resolve();
       });
     } finally {
       onSpeakingEnd?.();

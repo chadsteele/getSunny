@@ -265,12 +265,6 @@
       });
     });
     
-    // Queue all bubble sentences for prefetch (without playing)
-    console.log('[Sunny] Queueing bubbles for prefetch');
-    bubbles.forEach((bubble) => {
-      void speaker.speak(bubble, group, () => true);
-    });
-    
     console.log('[Sunny] LLM SaaS response complete:', { bubbleCount: bubbles.length });
   }
 

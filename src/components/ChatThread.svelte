@@ -36,6 +36,7 @@
   }: Props = $props();
   let chatThread: HTMLDivElement | undefined;
   let skipNextHighlightScroll = false;
+  let isSpeaking = $derived(!!speakingSentence);
   const visibleMessages = $derived.by(() => {
     const chatMessages = messages.filter((message) => message.role !== 'status' && !message.deleted);
     return chatMessages.slice(-5);
@@ -169,6 +170,8 @@
   $effect(() => {
     void messages.length;
     void guidance;
+    // Skip bottom scroll while speaking - keep highlighted text in focus
+    if (isSpeaking) return;
     void tick().then(() =>
       chatThread?.scrollTo({ top: chatThread.scrollHeight, behavior: 'instant' }),
     );
