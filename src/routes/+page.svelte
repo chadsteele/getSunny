@@ -3,8 +3,9 @@
   import Layout from '../components/Layout.svelte';
   import Header from '../components/Header.svelte';
   import VoiceAgent from '../components/VoiceAgent.svelte';
-  import { currentSession } from '../lib/session-manager';
+  import { currentSession, selectSessionForChat } from '../lib/session-manager';
   import { getInitialUid } from '../lib/initial-uid';
+  import outline from '../lib/sessions/outline';
   import type { BabyStep } from '../lib/sessions/types';
   import '../styles.css';
 
@@ -19,7 +20,16 @@
       session = currentSession();
     } catch (error) {
       console.error('[Sunny] Unable to load the current session:', error);
-      loadError = 'Unable to load your session from browser storage.';
+      // Try to recover by starting with the first session
+      try {
+        const firstSession = outline[0];
+        selectSessionForChat(firstSession, true);  // true = restart with cleared chat
+        session = firstSession;
+        console.log('[Sunny] Recovered by starting fresh with:', firstSession.name);
+      } catch (recoveryError) {
+        console.error('[Sunny] Failed to recover session:', recoveryError);
+        loadError = 'Unable to load your session from browser storage.';
+      }
     }
   });
 </script>

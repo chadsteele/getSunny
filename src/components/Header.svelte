@@ -15,6 +15,7 @@
   let { session, showingLogs, onToggleView, onReport }: Props = $props();
   let menuOpen = $state(false);
   let deleteConfirmOpen = $state(false);
+  let systemResetConfirmOpen = $state(false);
   let signedIn = $state(false);
   let menuButton: HTMLButtonElement;
 
@@ -58,6 +59,21 @@
 
   function restoreChatHistory() {
     window.dispatchEvent(new CustomEvent('sunny-chat-restore'));
+    menuOpen = false;
+  }
+
+  function requestSystemReset() {
+    systemResetConfirmOpen = true;
+    menuOpen = false;
+  }
+
+  function systemReset() {
+    window.dispatchEvent(new CustomEvent('sunny-system-reset'));
+    systemResetConfirmOpen = false;
+  }
+
+  function requestClearCache() {
+    window.dispatchEvent(new CustomEvent('sunny-clear-cache'));
     menuOpen = false;
   }
 </script>
@@ -167,6 +183,24 @@
         </svg>
         Delete chat history
       </button>
+      <button type="button" class="menu-action" onclick={requestClearCache}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 12h6M12 9v6" />
+        </svg>
+        Clear cache
+      </button>
+      <div class="system-reset-section">
+        <div class="section-label">System Reset</div>
+        <button type="button" class="menu-action" onclick={requestSystemReset}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74M9 7h6v6M12 2v3m0 12v3"
+            />
+          </svg>
+          Reset everything
+        </button>
+      </div>
     </nav>
   {/if}
 </div>
@@ -191,6 +225,32 @@
         </button>
         <button type="button" class="confirm-delete-button" onclick={deleteChatHistory}>
           Delete history
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if systemResetConfirmOpen}
+  <div class="modal-backdrop" role="presentation">
+    <div
+      class="confirm-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="system-reset-title"
+      aria-describedby="system-reset-description"
+    >
+      <h2 id="system-reset-title">Reset everything?</h2>
+      <p id="system-reset-description">
+        This will remove all chat history, session state, and browser settings. The site will reset
+        to its initial state as if visiting for the first time. This action cannot be undone.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="cancel-button" onclick={() => (systemResetConfirmOpen = false)}>
+          Cancel
+        </button>
+        <button type="button" class="confirm-delete-button" onclick={systemReset}>
+          Reset everything
         </button>
       </div>
     </div>
@@ -396,5 +456,18 @@
   .modal-actions button:focus-visible {
     border-color: #efb64d;
     box-shadow: 0 0 10px #eeb64e66;
+  }
+  .system-reset-section {
+    display: grid;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #5b3e16;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #a67c52;
   }
 </style>

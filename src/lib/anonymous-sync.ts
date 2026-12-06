@@ -45,6 +45,12 @@ function schedule(delay: number) {
 
 async function flush() {
   if (!active || running || !changed) return;
+
+  // Don't sync if we're in the middle of a system reset
+  if (sessionStorage.getItem('sunny-reset-in-progress') === 'true') {
+    return;
+  }
+
   running = true;
   try {
     if (!navigator.locks) throw new Error('This browser does not support safe synchronization.');
@@ -81,6 +87,12 @@ export function scheduleAnonymousSync(): void {
 }
 
 export function startAnonymousSync(notify: (message: string) => void): () => void {
+  // Don't start sync if we just reset the system
+  if (sessionStorage.getItem('sunny-reset-in-progress') === 'true') {
+    sessionStorage.removeItem('sunny-reset-in-progress');
+    return () => {};
+  }
+
   active = true;
   onError = notify;
   scheduleAnonymousSync();

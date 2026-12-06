@@ -350,6 +350,12 @@
     onVisualizerStop();
   }
 
+  export function clearCache() {
+    shortCache.clear();
+    longCache.clear();
+    console.log('[Sunny] Audio cache cleared');
+  }
+
   onMount(() => {
     document.addEventListener('pointerdown', unlockPlayback, { passive: true });
     return () => {

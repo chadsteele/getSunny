@@ -583,8 +583,56 @@
       chatThread.restore();
       reviewMessageId = undefined;
     };
+    const clearAudioCache = () => {
+      try {
+        speaker.clearCache?.();
+        reportStatus('Audio cache cleared.', 'info');
+      } catch (error) {
+        console.error('[Sunny] Unable to clear audio cache:', error);
+        reportStatus('Unable to clear audio cache.', 'error');
+      }
+    };
+    const systemReset = () => {
+      try {
+        stopSync();
+
+        const keysToRemove = [
+          'sunny-initial-uid',
+          'sunny-anonymous-credential',
+          'sunny-current-session',
+          'sunny-chat-thread',
+          'sunny-session-reports',
+        ];
+
+        // Remove known keys and all keys starting with 'sunny-'
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
+
+        // Also remove all chat thread keys for specific sessions
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && (key.startsWith('sunny-chat-thread:') || key.startsWith('sunny-'))) {
+            localStorage.removeItem(key);
+            i--;
+          }
+        }
+
+        // Clear sessionStorage as well
+        sessionStorage.clear();
+
+        // Mark that we just reset to prevent sync from triggering on page reload
+        sessionStorage.setItem('sunny-reset-in-progress', 'true');
+
+        // Reload the page to start fresh
+        window.location.href = window.location.href.split('#')[0];
+      } catch (error) {
+        console.error('[Sunny] Unable to reset system:', error);
+        reportStatus('Unable to reset system.', 'error');
+      }
+    };
     window.addEventListener('sunny-chat-cleared', clearChatHistory);
     window.addEventListener('sunny-chat-restore', restoreChatHistory);
+    window.addEventListener('sunny-clear-cache', clearAudioCache);
+    window.addEventListener('sunny-system-reset', systemReset);
     void (async () => {
       await loadPrompt(sessionChat.initialize());
     })()
@@ -612,6 +660,8 @@
       introAbort = undefined;
       window.removeEventListener('sunny-chat-cleared', clearChatHistory);
       window.removeEventListener('sunny-chat-restore', restoreChatHistory);
+      window.removeEventListener('sunny-clear-cache', clearAudioCache);
+      window.removeEventListener('sunny-system-reset', systemReset);
       stopConversation();
     };
   });

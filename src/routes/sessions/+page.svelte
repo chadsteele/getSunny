@@ -48,8 +48,29 @@
       refreshSessions();
     } catch (error) {
       console.error('[Sessions] Unable to read saved sessions:', error);
-      storageError = true;
-      errorMessage = 'Unable to read session progress from browser storage.';
+      // Try to recover by clearing corrupted state and starting fresh
+      try {
+        const firstSession = outline[0];
+        selectSessionForChat(firstSession, true);  // true = restart with cleared chat
+        console.log('[Sessions] Cleared corrupted state and chat history, resetting to:', firstSession.name);
+        // Redirect to main page to let the app initialize with fresh session
+        void goto('/');
+        return;
+      } catch (recoveryError) {
+        console.error('[Sessions] Failed to recover session:', recoveryError);
+        storageError = true;
+        errorMessage = 'Unable to read session progress. Clearing corrupted data...';
+        // Try again after a delay
+        setTimeout(() => {
+          try {
+            refreshSessions();
+            console.log('[Sessions] Recovery succeeded on retry');
+          } catch {
+            console.error('[Sessions] Recovery retry failed, redirecting to home');
+            void goto('/');
+          }
+        }, 1000);
+      }
     } finally {
       loading = false;
     }

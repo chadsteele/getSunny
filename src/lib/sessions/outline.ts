@@ -3,10 +3,7 @@
 
 // Clarity: Retire the beliefs charging you interest.
 import bigDreams from './assess/clarity/big-dreams';
-import firstMap from './assess/clarity/first-map';
-import realReturns from './assess/clarity/real-returns';
-import hiddenInterest from './assess/clarity/hidden-interest';
-import habitHeroes from './assess/clarity/habit-heroes';
+import firstStep from './assess/clarity/first-step';
 
 // Peace: Build your new identity: financial freedom.
 import iAm from './assess/peace/i-am';
@@ -54,15 +51,14 @@ import modelTheCode from './execution/legacy/model-the-code';
 import generationalReturn from './execution/legacy/generational-return';
 import ownTheLegacy from './execution/legacy/own-the-legacy';
 
+
 export default [
   // 🤔 ASSESS
 
   // Clarity: Retire the beliefs charging you interest.
   bigDreams,
-  firstMap,
-  realReturns,
-  hiddenInterest,
-  habitHeroes,
+  firstStep,
+
 
   // Peace: Build your new identity: financial freedom.
   iAm,
