@@ -66,6 +66,10 @@
     speechToText?.observe(level);
   }
 
+  export function finishRecording() {
+    return speechToText?.finishRecording() ?? false;
+  }
+
   onMount(() => stop);
 </script>
 

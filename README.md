@@ -60,6 +60,8 @@ discounts, tokenization, and speech duration. Review these rates when changing m
 
 Speech is sent after the microphone level falls below the speech threshold for the interval set by `speechSilenceTimeoutMs` in [`VoiceAgent.svelte`](./src/components/VoiceAgent.svelte). Recordings are limited to 60 seconds. Transcription is returned after recording, not displayed live. Audio and conversation text are sent to the configured providers, so an internet connection and working provider credentials are required.
 
+Muting the microphone finishes any speech already recorded and still transcribes it and plays Sunny's response. The microphone stays off until unmuted again.
+
 ## Local development
 
 ```bash

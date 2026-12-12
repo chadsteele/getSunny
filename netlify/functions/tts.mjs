@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
 
 const instructions =
-  'Speak naturally and conversationally, like a warm, attentive person. Use a normal speaking pace with smooth transitions, natural emphasis, and brief pauses only where punctuation calls for them.';
+  "Speak naturally and conversationally, like a warm, attentive person. Use a normal speaking pace with smooth transitions, natural emphasis, and brief pauses only where punctuation calls for them. Pronounce AI, ai, and A. I. as the individual letters 'ay eye'.";
 
 export default async function tts(request) {
   if (request.method !== 'POST') {

@@ -52,6 +52,8 @@
   let transcriptionAbort: AbortController | undefined;
   let sunnySpeaking = $state(false);
   let responseInProgress = $state(false);
+  let recordingPending = $state(false);
+  let reportAfterResponse = false;
   let reportInProgress = false;
   const reportTurnInterval = 10;
   let turnsSinceReport = 0;
@@ -302,7 +304,7 @@
       }
       chatThread.updateUsage(usageId, sttUsage(result.duration));
       const transcript = result.text.trim();
-      if (version !== conversationVersion || !conversationActive || microphoneMuted) return;
+      if (version !== conversationVersion) return;
       transcriptionAbort = undefined;
       if (!transcript) {
         reportStatus('I could not hear that. Please try again.');
@@ -313,10 +315,6 @@
       userBubbles.forEach((bubble) => chatThread.add('user', bubble, group));
       await streamResponse(transcript);
       turnsSinceReport += 1;
-      if (turnsSinceReport >= reportTurnInterval) {
-        await generateReport();
-        refreshPromptReportContext();
-      }
     } catch (error) {
       if (version !== conversationVersion) return;
       console.error('[Sunny] Remote voice pipeline failed:', error);
@@ -333,10 +331,20 @@
       reportStatus(userMessage, 'error');
     } finally {
       if (transcriptionAbort === controller) transcriptionAbort = undefined;
+      if (
+        version === conversationVersion &&
+        (turnsSinceReport >= reportTurnInterval || reportAfterResponse)
+      ) {
+        reportAfterResponse = false;
+        if (await generateReport()) refreshPromptReportContext();
+      }
       responseInProgress = false;
+      if (version !== conversationVersion) return;
       if (conversationActive) {
         status = 'listening';
         void startListening();
+      } else {
+        status = 'paused';
       }
     }
   }
@@ -346,7 +354,13 @@
   }
 
   function canListen() {
-    return !microphoneMuted && conversationActive && !responseInProgress && !sunnySpeaking;
+    return (
+      !microphoneMuted &&
+      conversationActive &&
+      !recordingPending &&
+      !responseInProgress &&
+      !sunnySpeaking
+    );
   }
 
   function startListening() {
@@ -359,6 +373,7 @@
   }
 
   function handleRecording(audio: Blob) {
+    recordingPending = false;
     reportStatus('', 'thinking');
     void processRecording(audio);
   }
@@ -391,6 +406,8 @@
     transcriptionAbort?.abort();
     transcriptionAbort = undefined;
     conversationActive = false;
+    recordingPending = false;
+    reportAfterResponse = false;
     stopListening();
     status = 'paused';
   }
@@ -398,10 +415,17 @@
   async function toggleMicrophone() {
     microphoneMuted = !microphoneMuted;
     if (microphoneMuted) {
-      stopConversation();
-      void generateReport().then((saved) => {
-        if (saved) refreshPromptReportContext();
-      });
+      recordingPending = microphone.finishRecording();
+      conversationActive = false;
+      stopListening();
+      if (recordingPending || responseInProgress) {
+        reportAfterResponse = true;
+      } else {
+        status = 'paused';
+        void generateReport().then((saved) => {
+          if (saved) refreshPromptReportContext();
+        });
+      }
       return;
     }
     try {

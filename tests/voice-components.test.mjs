@@ -9,6 +9,8 @@ let Microphone;
 let Speaker;
 let Footer;
 let outline;
+let normalizeForDisplay;
+let normalizeForSpeech;
 
 before(async () => {
   server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
@@ -18,10 +20,17 @@ before(async () => {
   Speaker = (await server.ssrLoadModule('/src/components/Speaker.svelte')).default;
   Footer = (await server.ssrLoadModule('/src/components/Footer.svelte')).default;
   outline = (await server.ssrLoadModule('/src/lib/sessions/outline.ts')).default;
+  ({ normalizeForDisplay, normalizeForSpeech } = await server.ssrLoadModule('/src/lib/speech-text.ts'));
 });
 
 after(async () => {
   await server?.close();
+});
+
+test('speech spells AI in any casing without changing displayed text or other words', () => {
+  const text = 'ai, AI, Ai, and aI can help with aid and said.';
+  assert.equal(normalizeForDisplay(text), text);
+  assert.equal(normalizeForSpeech(text), 'A. I., A. I., A. I., and A. I. can help with aid and said.');
 });
 
 test('voice controls preserve their labels, state, and footer order', () => {

@@ -13,7 +13,9 @@ export default {
 
   This session is called Big Dreams. Together, we'll name the life you're investing in and the returns you want from your money, time, and attention.
   
- Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not.  `,
+ Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not.  
+ 
+ What is your big dream or perhaps your big complaint about the world?`,
 
   objectives:
     base.objectives +

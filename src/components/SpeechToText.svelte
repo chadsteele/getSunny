@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { logger as console } from '../lib/logger';
 
   interface Props {
@@ -11,8 +12,10 @@
   }
 
   let { active, stream, silenceTimeoutMs, onRecording, onError, onNoSpeechTimeout }: Props = $props();
-  let recorder: MediaRecorder | undefined;
-  let heardSpeech = false;
+  let recording:
+    | { recorder: MediaRecorder; heardSpeech: boolean; finishRequested: boolean }
+    | undefined;
+  let destroyed = false;
   let lastSpeechAt = 0;
   let startedAt = 0;
   let lastDiagnosticAt = 0;
@@ -22,30 +25,37 @@
   const noSpeechTimeoutMs = 60_000;
 
   export function observe(level: number) {
-    if (!recorder || recorder.state !== 'recording') return;
+    if (!recording || recording.recorder.state !== 'recording') return;
     const now = performance.now();
     peakLevel = Math.max(peakLevel, level);
     if (now - lastDiagnosticAt >= 10_000) {
       console.log('[Sunny] Recording microphone levels:', {
         peak: Number(peakLevel.toFixed(4)),
         threshold: speechThreshold,
-        speechDetected: heardSpeech,
+        speechDetected: recording.heardSpeech,
       });
       lastDiagnosticAt = now;
       peakLevel = 0;
     }
     if (level >= speechThreshold) {
-      if (!heardSpeech) console.log('[Sunny] Speech detected; recording until silence');
-      heardSpeech = true;
+      if (!recording.heardSpeech) console.log('[Sunny] Speech detected; recording until silence');
+      recording.heardSpeech = true;
       lastSpeechAt = now;
     }
     if (
-      (heardSpeech && now - lastSpeechAt >= silenceTimeoutMs) ||
-      (!heardSpeech && now - startedAt >= noSpeechTimeoutMs) ||
+      (recording.heardSpeech && now - lastSpeechAt >= silenceTimeoutMs) ||
+      (!recording.heardSpeech && now - startedAt >= noSpeechTimeoutMs) ||
       now - startedAt >= maxRecordingMs
     ) {
-      recorder.stop();
+      recording.recorder.stop();
     }
+  }
+
+  export function finishRecording() {
+    if (!recording?.heardSpeech) return false;
+    recording.finishRequested = true;
+    if (recording.recorder.state === 'recording') recording.recorder.stop();
+    return true;
   }
 
   $effect(() => {
@@ -53,6 +63,7 @@
     const currentStream = stream;
     let cancelled = false;
     let failed = false;
+    let currentRecording: typeof recording;
     function startRecording() {
       if (cancelled) return;
       try {
@@ -61,8 +72,9 @@
           MediaRecorder.isTypeSupported(type),
         );
         const current = new MediaRecorder(currentStream, mimeType ? { mimeType } : undefined);
-        recorder = current;
-        heardSpeech = false;
+        currentRecording = { recorder: current, heardSpeech: false, finishRequested: false };
+        recording = currentRecording;
+        const thisRecording = currentRecording;
         startedAt = performance.now();
         lastDiagnosticAt = startedAt;
         peakLevel = 0;
@@ -71,12 +83,14 @@
         };
         current.onerror = () => {
           failed = true;
-          if (!cancelled) onError(new Error('Microphone recording failed.'));
+          if (!destroyed && (!cancelled || thisRecording.finishRequested)) {
+            onError(new Error('Microphone recording failed.'));
+          }
         };
         current.onstop = () => {
-          if (recorder === current) recorder = undefined;
-          if (cancelled || failed) return;
-          if (!heardSpeech) {
+          if (recording === thisRecording) recording = undefined;
+          if (destroyed || (cancelled && !thisRecording.finishRequested) || failed) return;
+          if (!thisRecording.heardSpeech) {
             onNoSpeechTimeout?.();
             return;
           }
@@ -100,8 +114,14 @@
     startRecording();
     return () => {
       cancelled = true;
-      if (recorder?.state === 'recording') recorder.stop();
-      recorder = undefined;
+      if (currentRecording?.recorder.state === 'recording') currentRecording.recorder.stop();
+      if (recording === currentRecording && !currentRecording?.finishRequested) {
+        recording = undefined;
+      }
     };
+  });
+
+  onDestroy(() => {
+    destroyed = true;
   });
 </script>

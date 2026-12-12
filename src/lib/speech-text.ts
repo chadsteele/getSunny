@@ -21,7 +21,7 @@ export function normalizeForDisplay(text: string) {
 
 export function normalizeForSpeech(text: string) {
   return normalizeForDisplay(text)
-    .replace(/\bAI\b/gi, 'a eye')
+    .replace(/\bAI\b/gi, 'A. I.')
     .replace(allCapsWord, (word) => `${[...word].join('. ')}.`);
 }
 

@@ -48,6 +48,7 @@ test('TTS preserves audio and provides instruction length for estimates', async 
     );
     assert.equal(response.status, 200);
     assert.equal(await response.text(), 'audio');
+    assert.match(requestBody.instructions, /Pronounce AI, ai, and A\. I\. as the individual letters 'ay eye'/);
     assert.equal(
       Number(response.headers.get('x-sunny-tts-instruction-length')),
       requestBody.instructions.length,
