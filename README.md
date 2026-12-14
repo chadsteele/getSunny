@@ -146,7 +146,7 @@ git push -u origin main
 Import the GitHub repository into Netlify. The included [`netlify.toml`](./netlify.toml) configures:
 
 - Build command: `npm run build`
-- Publish directory: `.svelte-kit/netlify`
+- Publish directory: `build`
 
 Configure `VENICE_API_KEY`, `DEEPGRAM_API_KEY`, and `SUNNY_OPENAI_API_KEY` in Netlify.
 
