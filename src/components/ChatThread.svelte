@@ -1,7 +1,7 @@
 <script lang="ts">
   import DOMPurify from 'dompurify';
   import { marked } from 'marked';
-  import { tick } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import type { ChatMessage } from '../lib/chat-thread-store.svelte';
   import type { UsageRecord } from '../lib/usage';
 
@@ -167,14 +167,40 @@
     skipNextHighlightScroll = suppressed;
   }
 
+  // The highlight clears briefly between sentences while the next one is generated,
+  // so speech stays active through short gaps to avoid jumping to the bottom.
+  const speechGapMs = 4000;
+  let speechActive = false;
+  let speechGapTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function scrollToBottom() {
+    void tick().then(() =>
+      chatThread?.scrollTo({ top: chatThread.scrollHeight, behavior: 'instant' }),
+    );
+  }
+
+  $effect(() => {
+    if (speakingSentence) {
+      speechActive = true;
+      clearTimeout(speechGapTimer);
+      speechGapTimer = undefined;
+    } else if (speechActive) {
+      speechGapTimer = setTimeout(() => {
+        speechActive = false;
+        speechGapTimer = undefined;
+        scrollToBottom();
+      }, speechGapMs);
+    }
+  });
+
+  onDestroy(() => clearTimeout(speechGapTimer));
+
   $effect(() => {
     void messages.length;
     void guidance;
     // Skip bottom scroll while speaking - keep highlighted text in focus
-    if (isSpeaking) return;
-    void tick().then(() =>
-      chatThread?.scrollTo({ top: chatThread.scrollHeight, behavior: 'instant' }),
-    );
+    if (untrack(() => isSpeaking || speechActive)) return;
+    scrollToBottom();
   });
 
   $effect(() => {

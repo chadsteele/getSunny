@@ -607,9 +607,9 @@
       chatThread.restore();
       reviewMessageId = undefined;
     };
-    const clearAudioCache = () => {
+    const clearAudioCache = async () => {
       try {
-        speaker.clearCache?.();
+        await speaker.clearCache?.();
         reportStatus('Audio cache cleared.', 'info');
       } catch (error) {
         console.error('[Sunny] Unable to clear audio cache:', error);

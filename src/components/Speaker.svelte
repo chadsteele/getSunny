@@ -4,6 +4,7 @@
   import { logger as console } from '../lib/logger';
   import AudioControl from './AudioControl.svelte';
   import { ttsUsage, type UsageRecord } from '../lib/usage';
+  import { clearCachedSpeech, readCachedSpeech, writeCachedSpeech } from '../lib/tts-cache';
 
   interface Props {
     muted: boolean;
@@ -87,6 +88,14 @@
       console.log(`[Sunny] ✓ LONG CACHE HIT`);
       return longCache.get(text)!;
     }
+    if (text.length <= 200) {
+      const stored = await readCachedSpeech(text);
+      if (stored) {
+        (text.length <= 50 ? shortCache : longCache).set(text, stored);
+        console.log(`[Sunny] ✓ PERSISTENT CACHE HIT`);
+        return stored;
+      }
+    }
 
     console.log(`[Sunny] ✗ Cache miss, calling API...`);
     const usageId = onUsageStart(group);
@@ -137,6 +146,7 @@
           longCache.set(text, blob);
           console.log(`[Sunny] ✓ Cached in LONG tier`);
         }
+        if (text.length <= 200) await writeCachedSpeech(text, blob);
 
         const length = response.headers.get('x-sunny-tts-instruction-length');
         if (length === null || !/^\d+$/.test(length)) {
@@ -350,9 +360,10 @@
     onVisualizerStop();
   }
 
-  export function clearCache() {
+  export async function clearCache() {
     shortCache.clear();
     longCache.clear();
+    await clearCachedSpeech();
     console.log('[Sunny] Audio cache cleared');
   }
 
