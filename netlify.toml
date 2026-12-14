@@ -8,12 +8,6 @@
 [functions]
   node_bundler = "esbuild"
 
-[functions.tts]
-  memory = 1024
-
-[functions.chat-stream]
-  memory = 1024
-
 [[headers]]
   for = "/*"
   [headers.values]
