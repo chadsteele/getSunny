@@ -9,9 +9,18 @@
     onRecording: (audio: Blob) => void;
     onError: (error: unknown) => void;
     onNoSpeechTimeout?: () => void;
+    onRecordingStart?: () => void;
   }
 
-  let { active, stream, silenceTimeoutMs, onRecording, onError, onNoSpeechTimeout }: Props = $props();
+  let {
+    active,
+    stream,
+    silenceTimeoutMs,
+    onRecording,
+    onError,
+    onNoSpeechTimeout,
+    onRecordingStart,
+  }: Props = $props();
   let recording:
     | { recorder: MediaRecorder; heardSpeech: boolean; finishRequested: boolean }
     | undefined;
@@ -107,6 +116,7 @@
         };
         current.start(250);
         console.log('[Sunny] Microphone recording started:', current.mimeType);
+        onRecordingStart?.();
       } catch (error) {
         onError(error);
       }

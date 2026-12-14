@@ -4,6 +4,7 @@
   import { onDestroy, tick, untrack } from 'svelte';
   import type { ChatMessage } from '../lib/chat-thread-store.svelte';
   import type { UsageRecord } from '../lib/usage';
+  import { splitResponseIntoBubbles } from '../lib/speech-text';
 
   interface Props {
     messages: ChatMessage[];
@@ -41,6 +42,18 @@
     const chatMessages = messages.filter((message) => message.role !== 'status' && !message.deleted);
     return chatMessages.slice(-5);
   });
+  // Each message renders as bubbles of at most three sentences; the message itself stays whole.
+  const bubbles = $derived(
+    visibleMessages.flatMap((message) => {
+      const parts = splitResponseIntoBubbles(message.content);
+      return (parts.length ? parts : [message.content]).map((content, index, all) => ({
+        key: `${message.id}:${index}`,
+        message,
+        content,
+        last: index === all.length - 1,
+      }));
+    }),
+  );
 
   function renderMarkdown(content: string) {
     return DOMPurify.sanitize(marked.parse(content, { async: false, breaks: true }));
@@ -147,12 +160,12 @@
     return text.join('').replace(/\s+/g, ' ').toLocaleLowerCase().includes(target);
   }
 
-  const highlightedMessageId = $derived.by(() => {
+  const highlightedBubbleKey = $derived.by(() => {
     if (!speakingSentence.trim()) return undefined;
-    for (let index = messages.length - 1; index >= 0; index -= 1) {
-      const message = messages[index];
-      if (message.role === 'assistant' && containsHighlight(message.content, speakingSentence)) {
-        return message.id;
+    for (let index = bubbles.length - 1; index >= 0; index -= 1) {
+      const bubble = bubbles[index];
+      if (bubble.message.role === 'assistant' && containsHighlight(bubble.content, speakingSentence)) {
+        return bubble.key;
       }
     }
     return undefined;
@@ -203,22 +216,26 @@
     scrollToBottom();
   });
 
+  // Keep the spoken sentence in view: only scroll when it is outside the visible area.
   $effect(() => {
     if (!speakingSentence) return;
-    if (skipNextHighlightScroll) {
-      skipNextHighlightScroll = false;
-      return;
-    }
-    void tick().then(() =>
-      [...(chatThread?.querySelectorAll('.speaking-sentence') ?? [])]
-        .at(-1)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-    );
+    void highlightedBubbleKey;
+    skipNextHighlightScroll = false;
+    void tick().then(() => {
+      const container = chatThread;
+      const mark = [...(container?.querySelectorAll('.speaking-sentence') ?? [])].at(-1);
+      if (!container || !mark) return;
+      const view = container.getBoundingClientRect();
+      const box = mark.getBoundingClientRect();
+      const margin = 24;
+      if (box.top >= view.top + margin && box.bottom <= view.bottom - margin) return;
+      mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   });
 </script>
 
 <div class="chat-thread" bind:this={chatThread} aria-live="polite" aria-label="Conversation">
-  {#each visibleMessages as message (message.id)}
+  {#each bubbles as { key, message, content, last } (key)}
     <div class:chat-user={message.role === 'user'} class="chat-row">
       {#if message.role === 'user' && onUserMessageClick}
         <button
@@ -226,8 +243,8 @@
           type="button"
           onclick={() => onUserMessageClick?.(message.id)}
         >
-          {@html renderMessage(message.content)}
-          {#if showUsage && usageFor(message).length}
+          {@html renderMessage(content)}
+          {#if last && showUsage && usageFor(message).length}
             <span class="usage-detail">{usageLabel(usageFor(message))}</span>
           {/if}
         </button>
@@ -240,16 +257,13 @@
           onclick={(event) => replayAssistantMessage(event, message)}
           onkeydown={(event) => replayAssistantMessageFromKeyboard(event, message)}
         >
-          {@html renderMessage(
-            message.content,
-            message.id === highlightedMessageId ? speakingSentence : '',
-          )}
-          {#if showUsage && usageFor(message).length}
+          {@html renderMessage(content, key === highlightedBubbleKey ? speakingSentence : '')}
+          {#if last && showUsage && usageFor(message).length}
             <span class="usage-detail">{usageLabel(usageFor(message))}</span>
           {/if}
         </div>
       {/if}
-      {#if reviewMessageId === message.id}
+      {#if last && reviewMessageId === message.id}
         <div class="message-review-actions">
           <button type="button" onclick={() => onDeleteReview?.()}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

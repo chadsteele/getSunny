@@ -6,7 +6,7 @@
   import Speaker from './Speaker.svelte';
   import Footer from './Footer.svelte';
   import Sparkle from './Sparkle.svelte';
-  import { splitSentences, splitResponseIntoBubbles } from '../lib/speech-text';
+  import { splitSentences } from '../lib/speech-text';
   import {
     parseSessionReport,
     reportSystemPrompt,
@@ -49,9 +49,11 @@
   let sparkle: Sparkle;
   let chatThreadView = $state<ChatThread | undefined>();
   let conversationVersion = 0;
+  let turnId = 0;
   let transcriptionAbort: AbortController | undefined;
   let sunnySpeaking = $state(false);
   let responseInProgress = $state(false);
+  let interrupted = $state(false);
   let recordingPending = $state(false);
   let reportAfterResponse = false;
   let reportInProgress = false;
@@ -186,17 +188,20 @@
     }
   }
 
-  async function streamResponse(prompt: string) {
+  async function streamResponse(prompt: string, signal: AbortSignal) {
     const group = crypto.randomUUID();
     const placeholderId = chatThread.add('assistant', '...', group);
     if (placeholderId === undefined) throw new Error('Unable to create assistant message.');
     const usageId = startUsage('llm', group);
     console.log('[Sunny] LLM SaaS request started');
-    const response = await requestChatStream({
-      systemPrompt: `${systemPrompt}${promptReportContext}\n\nConversation messages are JSON objects with a text field.\n\n${spokenJsonInstruction}`,
-      history: compactConversationHistory(),
-      prompt: JSON.stringify({ text: prompt }),
-    });
+    const response = await requestChatStream(
+      {
+        systemPrompt: `${systemPrompt}${promptReportContext}\n\nConversation messages are JSON objects with a text field.\n\n${spokenJsonInstruction}`,
+        history: compactConversationHistory(),
+        prompt: JSON.stringify({ text: prompt }),
+      },
+      signal,
+    );
     if (!response.ok || !response.body) {
       let message = `Chat stream request failed: ${response.status}`;
       try {
@@ -230,49 +235,39 @@
       );
       sentenceBuffer = split.remaining;
     };
-    await readChatStream(
-      response,
-      (chunk) => {
-        if (!receivedFirstChunk) {
-          receivedFirstChunk = true;
-          console.log('[Sunny] LLM SaaS stream started');
-        }
-        processText(spokenStream.append(chunk));
-      },
-      (usage) => chatThread.updateUsage(usageId, usage),
-    );
+    try {
+      await readChatStream(
+        response,
+        (chunk) => {
+          if (!receivedFirstChunk) {
+            receivedFirstChunk = true;
+            console.log('[Sunny] LLM SaaS stream started');
+          }
+          processText(spokenStream.append(chunk));
+        },
+        (usage) => chatThread.updateUsage(usageId, usage),
+      );
+    } catch (error) {
+      if (!signal.aborted) throw error;
+      // The user interrupted Sunny; keep what was already shown.
+      if (fullText.trim()) chatThread.update(placeholderId, fullText.trim());
+      else chatThread.deleteBubble(placeholderId);
+      return;
+    }
     const { result, remaining } = spokenStream.finish();
     console.log('[Sunny] LLM parsed response:', JSON.stringify(result));
     processText(remaining);
-    const finalText = fullText.trim();
     await speaker.speak(sentenceBuffer, group, prepareFirstSpeech);
-    
-    console.log('[Sunny] Before bubble split:', {
-      finalTextLength: finalText.length,
-      hasNewlines: finalText.includes('\n'),
-      firstNewlineAt: finalText.indexOf('\n'),
-      hasDoubleNewlines: /\n\s*\n+/.test(finalText),
-    });
-    chatThread.deleteBubble(placeholderId);
-    console.log('[Sunny] Deleted placeholder message:', placeholderId);
-    
-    const bubbles = splitResponseIntoBubbles(finalText);
-    console.log('[Sunny] About to add', bubbles.length, 'bubbles');
-    bubbles.forEach((bubble, index) => {
-      const id = chatThread.add('assistant', bubble, group);
-      console.log(`[Sunny] Added bubble ${index + 1}/${bubbles.length}:`, {
-        id,
-        length: bubble.length,
-        preview: bubble.substring(0, 60),
-      });
-    });
-    
-    console.log('[Sunny] LLM SaaS response complete:', { bubbleCount: bubbles.length });
+    const finalText = fullText.trim();
+    if (finalText) chatThread.update(placeholderId, finalText);
+    else chatThread.deleteBubble(placeholderId);
+    console.log('[Sunny] LLM SaaS response complete');
   }
 
   async function processRecording(audio: Blob) {
     if (responseInProgress) return;
     const version = conversationVersion;
+    const turn = ++turnId;
     responseInProgress = true;
     stopListening();
     liveTranscript = '';
@@ -305,15 +300,13 @@
       chatThread.updateUsage(usageId, sttUsage(result.duration));
       const transcript = result.text.trim();
       if (version !== conversationVersion) return;
-      transcriptionAbort = undefined;
       if (!transcript) {
         reportStatus('I could not hear that. Please try again.');
         return;
       }
       microphoneGuidance = '';
-      const userBubbles = splitResponseIntoBubbles(transcript);
-      userBubbles.forEach((bubble) => chatThread.add('user', bubble, group));
-      await streamResponse(transcript);
+      chatThread.add('user', transcript, group);
+      await streamResponse(transcript, controller.signal);
       turnsSinceReport += 1;
     } catch (error) {
       if (version !== conversationVersion) return;
@@ -338,7 +331,7 @@
         reportAfterResponse = false;
         if (await generateReport()) refreshPromptReportContext();
       }
-      responseInProgress = false;
+      if (turn === turnId) responseInProgress = false;
       if (version !== conversationVersion) return;
       if (conversationActive) {
         status = 'listening';
@@ -358,8 +351,7 @@
       !microphoneMuted &&
       conversationActive &&
       !recordingPending &&
-      !responseInProgress &&
-      !sunnySpeaking
+      (interrupted || (!responseInProgress && !sunnySpeaking))
     );
   }
 
@@ -374,17 +366,20 @@
 
   function handleRecording(audio: Blob) {
     recordingPending = false;
+    replaceInterruptedTurn();
     reportStatus('', 'thinking');
     void processRecording(audio);
   }
 
   function handleSpeechError(error: unknown) {
     stopConversation();
+    microphone?.release();
     microphoneMuted = true;
     reportStatus(error instanceof Error ? error.message : 'Speech recognition failed.', 'error');
   }
 
   function handleNoSpeechTimeout() {
+    resumeSunny();
     stopConversation();
     microphoneMuted = true;
     reportStatus("Be sure and unmute when you're ready to talk again", 'paused');
@@ -402,6 +397,7 @@
   }
 
   function stopConversation() {
+    resumeSunny();
     conversationVersion += 1;
     transcriptionAbort?.abort();
     transcriptionAbort = undefined;
@@ -412,10 +408,36 @@
     status = 'paused';
   }
 
+  // Unmuting while Sunny is working or talking pauses her playback so the user can
+  // speak; her speech keeps generating until the user's message replaces it.
+  function interruptSunny() {
+    interrupted = true;
+    speaker.pause();
+    status = 'listening';
+  }
+
+  function resumeSunny() {
+    if (!interrupted) return;
+    interrupted = false;
+    speaker.resume();
+  }
+
+  function replaceInterruptedTurn() {
+    if (!interrupted) return;
+    interrupted = false;
+    conversationVersion += 1;
+    turnId += 1;
+    transcriptionAbort?.abort();
+    transcriptionAbort = undefined;
+    responseInProgress = false;
+    speaker.stop();
+  }
+
   async function toggleMicrophone() {
     microphoneMuted = !microphoneMuted;
     if (microphoneMuted) {
       recordingPending = microphone.finishRecording();
+      if (!recordingPending) resumeSunny();
       conversationActive = false;
       stopListening();
       if (recordingPending || responseInProgress) {
@@ -429,6 +451,8 @@
       return;
     }
     try {
+      if (responseInProgress || sunnySpeaking) interruptSunny();
+      recordingPending = false;
       await startConversation();
     } catch (error) {
       microphoneMuted = true;
@@ -748,6 +772,7 @@
         onRecording={handleRecording}
         onError={handleSpeechError}
         onNoSpeechTimeout={handleNoSpeechTimeout}
+        onRecordingStart={() => reportStatus('Listening')}
       />
     {/snippet}
   </Footer>

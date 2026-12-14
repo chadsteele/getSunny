@@ -1,7 +1,9 @@
 import OpenAI from 'openai';
 
+// Keep these instructions stable: each sentence is synthesized separately, and changes or
+// extra directives can make the voice sound like a different speaker between sentences.
 const instructions =
-  "Speak naturally and conversationally, like a warm, attentive person. Use a normal speaking pace with smooth transitions, natural emphasis, and brief pauses only where punctuation calls for them. Pronounce AI, ai, and A. I. as the individual letters 'ay eye'.";
+  "Speak naturally and conversationally, like a warm, attentive person. Use a normal speaking pace with smooth transitions, natural emphasis, and brief pauses only where punctuation calls for them.";
 
 export default async function tts(request) {
   if (request.method !== 'POST') {

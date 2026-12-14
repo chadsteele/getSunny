@@ -11,6 +11,7 @@ let Footer;
 let outline;
 let normalizeForDisplay;
 let normalizeForSpeech;
+let splitResponseIntoBubbles;
 
 before(async () => {
   server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
@@ -20,7 +21,9 @@ before(async () => {
   Speaker = (await server.ssrLoadModule('/src/components/Speaker.svelte')).default;
   Footer = (await server.ssrLoadModule('/src/components/Footer.svelte')).default;
   outline = (await server.ssrLoadModule('/src/lib/sessions/outline.ts')).default;
-  ({ normalizeForDisplay, normalizeForSpeech } = await server.ssrLoadModule('/src/lib/speech-text.ts'));
+  ({ normalizeForDisplay, normalizeForSpeech, splitResponseIntoBubbles } = await server.ssrLoadModule(
+    '/src/lib/speech-text.ts',
+  ));
 });
 
 after(async () => {
@@ -31,6 +34,21 @@ test('speech spells AI in any casing without changing displayed text or other wo
   const text = 'ai, AI, Ai, and aI can help with aid and said.';
   assert.equal(normalizeForDisplay(text), text);
   assert.equal(normalizeForSpeech(text), 'A. I., A. I., A. I., and A. I. can help with aid and said.');
+});
+
+test('chat bubbles never exceed three sentences, even within a paragraph', () => {
+  const sentences = Array.from({ length: 7 }, (_, index) => `Sentence ${index + 1} is here.`);
+  const text = `${sentences.slice(0, 5).join(' ')}\n\n${sentences.slice(5).join(' ')}\n\nNo ending punctuation`;
+  const bubbles = splitResponseIntoBubbles(text);
+  assert.deepEqual(bubbles, [
+    sentences.slice(0, 3).join(' '),
+    sentences.slice(3, 5).join(' '),
+    sentences.slice(5).join(' '),
+    'No ending punctuation',
+  ]);
+  assert.deepEqual(splitResponseIntoBubbles('One. Two. Three.'), ['One. Two. Three.']);
+  const list = ['- a', '- b', '- c', '- d'].join('\n');
+  assert.deepEqual(splitResponseIntoBubbles(list), ['- a\n- b\n- c', '- d']);
 });
 
 test('voice controls preserve their labels, state, and footer order', () => {

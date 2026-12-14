@@ -1,15 +1,23 @@
 import { logger as console } from './logger';
 
 // Change the version when the voice, speed, or speech instructions change.
-const cacheName = 'sunny-tts-v1';
+const cacheName = 'sunny-tts-v2';
 
 function cacheKey(text: string) {
   return new Request(`/tts-cache/${encodeURIComponent(text)}`);
 }
 
-async function openCache() {
+let cachePromise: Promise<Cache> | undefined;
+
+function openCache() {
   if (typeof caches === 'undefined') return undefined;
-  return caches.open(cacheName);
+  cachePromise ??= (async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith('sunny-tts-') && name !== cacheName) await caches.delete(name);
+    }
+    return caches.open(cacheName);
+  })();
+  return cachePromise;
 }
 
 export async function readCachedSpeech(text: string): Promise<Blob | undefined> {
@@ -35,5 +43,6 @@ export async function writeCachedSpeech(text: string, blob: Blob) {
 
 export async function clearCachedSpeech() {
   if (typeof caches === 'undefined') return;
+  cachePromise = undefined;
   await caches.delete(cacheName);
 }

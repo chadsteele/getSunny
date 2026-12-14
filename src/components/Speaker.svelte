@@ -40,8 +40,9 @@
   let audioBuffer: AudioBuffer | undefined;
   let sourceNode: AudioBufferSourceNode | undefined;
   let speechQueue = Promise.resolve();
-  let speechFetchQueue = Promise.resolve();
   let cancelled = false;
+  let paused = false;
+  let resumeWaiters: (() => void)[] = [];
   let playbackVersion = 0;
   let pendingPlaybackResolve: (() => void) | undefined;
   let playbackUnlocked = false;
@@ -183,23 +184,47 @@
     throw lastError || new Error('Speech synthesis failed after retries.');
   }
 
+  // Several sentences are synthesized at once so audio is ready before the
+  // previous sentence finishes playing; playback order is still enforced by speechQueue.
+  const maxConcurrentFetches = 3;
+  let activeFetches = 0;
+  let fetchWaiters: (() => void)[] = [];
+
+  async function acquireFetchSlot(signal: AbortSignal) {
+    while (activeFetches >= maxConcurrentFetches) {
+      signal.throwIfAborted();
+      await new Promise<void>((resolve) => fetchWaiters.push(resolve));
+    }
+    signal.throwIfAborted();
+    activeFetches += 1;
+  }
+
+  function releaseFetchSlot() {
+    activeFetches -= 1;
+    fetchWaiters.shift()?.();
+  }
+
   function prefetchSpeech(job: SpeechJob) {
-    job.result = speechFetchQueue
-      .then(() => {
-        job.controller.signal.throwIfAborted();
-        return generateSpeech(job.sentence, job.controller.signal, job.group);
-      })
-      .then(
-        (blob): SpeechResult => ({ blob }),
-        (error: unknown): SpeechResult => ({ error }),
-      );
-    speechFetchQueue = job.result.then(() => {});
+    job.result = (async (): Promise<SpeechResult> => {
+      try {
+        await acquireFetchSlot(job.controller.signal);
+        try {
+          return { blob: await generateSpeech(job.sentence, job.controller.signal, job.group) };
+        } finally {
+          releaseFetchSlot();
+        }
+      } catch (error) {
+        return { error };
+      }
+    })();
   }
 
   function cancelSpeechJobs() {
     for (const job of speechJobs) job.controller.abort();
     speechJobs = [];
-    speechFetchQueue = Promise.resolve();
+    const waiters = fetchWaiters;
+    fetchWaiters = [];
+    waiters.forEach((resolve) => resolve());
   }
 
   function unlockPlayback() {
@@ -227,6 +252,9 @@
     if (!job.result) throw new Error('Speech request was not started.');
     
     const result = await job.result;
+    while (paused && requestVersion === playbackVersion) {
+      await new Promise<void>((resolve) => (resumeWaiters = [...resumeWaiters, resolve]));
+    }
     if (muted || requestVersion !== playbackVersion) return;
     if ('error' in result) throw result.error;
     const { blob } = result;
@@ -348,7 +376,38 @@
     return speechQueue;
   }
 
+  // Pausing holds playback only; speech generation keeps running in the background.
+  export function pause() {
+    paused = true;
+    void audioContext?.suspend();
+    audio?.pause();
+  }
+
+  export function resume() {
+    if (!paused) return;
+    paused = false;
+    void audioContext?.resume();
+    void audio?.play().catch(() => {});
+    releaseResumeWaiters();
+  }
+
+  function releaseResumeWaiters() {
+    const waiters = resumeWaiters;
+    resumeWaiters = [];
+    waiters.forEach((resolve) => resolve());
+  }
+
   export function stop() {
+    if (paused) {
+      paused = false;
+      void audioContext?.resume();
+    }
+    releaseResumeWaiters();
+    try {
+      sourceNode?.stop();
+    } catch {
+      // The source may not have started or may have already ended.
+    }
     playbackVersion += 1;
     cancelSpeechJobs();
     cancelled = true;

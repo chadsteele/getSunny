@@ -55,6 +55,7 @@
   export function startMicrophone(stream: MediaStream) {
     if (microphoneAnalyser) return;
     microphoneContext = new AudioContext();
+    void microphoneContext.resume();
     microphoneAnalyser = microphoneContext.createAnalyser();
     microphoneAnalyser.fftSize = 256;
     microphoneData = new Uint8Array(microphoneAnalyser.fftSize);

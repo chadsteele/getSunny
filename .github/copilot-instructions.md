@@ -11,7 +11,7 @@
 
 ## Local Runtime Requirements
 
-- The microphone must be active only while Sunny is listening. Stop microphone tracks whenever Sunny is thinking, speaking, paused, ended, or in an error state.
+- Acquire the microphone once and keep the stream open for the session so unmuting is instant. While Sunny is thinking, speaking, paused, muted, ended, or in an error state, do not record, transcribe, or animate from it. Unmuting while Sunny is thinking or speaking interrupts her and starts listening. Release the tracks on error or teardown.
 - Keep conversation state in the browser. The ordered user and Sunny chat messages form the context for the next remote language-model prompt; status messages are not prompt context.
 - Preserve explicit error handling and chat-visible status reporting. Do not swallow model, microphone, playback, or network errors.
 - Do not add browser WASM/WebGPU model assets. Do not commit generated model files, build output, `.svelte-kit`, `.netlify`, `dist`, or environment files.
@@ -29,7 +29,7 @@
 - Install dependencies with `npm install` when needed.
 - Run `npm run check` after TypeScript or Svelte changes.
 - Run `npm run build` for production/deployment changes. Use a current Node.js version if the build reports missing Web Crypto APIs.
-- For browser voice changes, manually verify microphone permission, intro playback, transcription, streamed generation, TTS playback, conversation scrolling, and microphone release between turns.
+- For browser voice changes, manually verify microphone permission, intro playback, transcription, streamed generation, TTS playback, conversation scrolling, and microphone hand-off between turns.
 
 ## Documentation and Security
 

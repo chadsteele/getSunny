@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import AudioControl from './AudioControl.svelte';
   import SpeechToText from './SpeechToText.svelte';
+  import { logger as console } from '../lib/logger';
 
   interface Props {
     muted: boolean;
@@ -14,6 +15,7 @@
     onRecording: (audio: Blob) => void;
     onError: (error: unknown) => void;
     onNoSpeechTimeout?: () => void;
+    onRecordingStart?: () => void;
   }
 
   let {
@@ -27,25 +29,43 @@
     onRecording,
     onError,
     onNoSpeechTimeout,
+    onRecordingStart,
   }: Props = $props();
   let stream = $state<MediaStream | undefined>();
+  let listening = $state(false);
   let speechToText: SpeechToText;
   let version = 0;
 
+  // The stream stays open once acquired so unmuting is instant; while not
+  // listening, nothing is recorded, transcribed, or animated.
   export function stop() {
     version += 1;
-    stream?.getTracks().forEach((track) => track.stop());
-    stream = undefined;
+    if (!listening) return;
+    listening = false;
     onStreamChange(undefined);
   }
 
+  export function release() {
+    stop();
+    stream?.getTracks().forEach((track) => track.stop());
+    stream = undefined;
+  }
+
   export async function start() {
-    if (!canListen() || stream) return;
+    if (!canListen() || listening) return;
     const requestVersion = ++version;
+    const requestedAt = performance.now();
+    if (stream?.getTracks().some((track) => track.readyState === 'live')) {
+      listening = true;
+      onStreamChange(stream);
+      return;
+    }
+    stream = undefined;
     try {
       const current = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
+          // Cancel echo since the stream now stays open while Sunny speaks.
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
@@ -56,6 +76,8 @@
         return;
       }
       stream = current;
+      listening = true;
+      console.log('[Sunny] Microphone ready in', Math.round(performance.now() - requestedAt), 'ms');
       onStreamChange(current);
     } catch (error) {
       if (requestVersion === version) onError(error);
@@ -70,17 +92,18 @@
     return speechToText?.finishRecording() ?? false;
   }
 
-  onMount(() => stop);
+  onMount(() => release);
 </script>
 
 <SpeechToText
   bind:this={speechToText}
   {active}
-  {stream}
+  stream={listening ? stream : undefined}
   {silenceTimeoutMs}
   {onRecording}
   {onError}
   {onNoSpeechTimeout}
+  {onRecordingStart}
 />
 <AudioControl
   {muted}
