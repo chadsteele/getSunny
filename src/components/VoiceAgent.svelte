@@ -8,8 +8,9 @@
   import Sparkle from './Sparkle.svelte';
   import { splitSentences } from '../lib/speech-text';
   import {
+    mergeSessionReportData,
     parseSessionReport,
-    reportSystemPrompt,
+    reportSystemPromptForSession,
     reportTimestamps,
     reportTotals,
   } from '../lib/session-report';
@@ -108,6 +109,7 @@
           remaining_topics: latest.report.remaining_topics,
           rank: latest.report.rank,
           comments: latest.report.comments,
+          reportData: latest.report.reportData,
         })}`
       : '';
   }
@@ -156,7 +158,7 @@
       const group = crypto.randomUUID();
       const usageId = startUsage('llm', group);
       const response = await requestChatStream({
-        systemPrompt: `${reportSystemPrompt}${latestReportContext}\n\nConversation messages are JSON objects with a text field.\n\n${contextInstruction(context)}`,
+        systemPrompt: `${reportSystemPromptForSession(session)}${latestReportContext}\n\nConversation messages are JSON objects with a text field.\n\n${contextInstruction(context)}`,
         history: history(recentMessages),
         prompt: JSON.stringify({ request: 'Produce the session report as JSON.' }),
       });
@@ -168,9 +170,15 @@
       );
       const parsedReport = parseSessionReport(text);
       console.log('[Sunny] LLM parsed report:', JSON.stringify(parsedReport));
+      const reportData = mergeSessionReportData(
+        latest?.report.reportData,
+        parsedReport.reportData,
+        timestamps.lastTimestamp,
+      );
       const usage = summarizeUsage(chatThread.usageRecords);
       const report = {
         ...parsedReport,
+        ...(reportData ? { reportData } : {}),
         ...timestamps,
         ...reportTotals(timestamps, usage),
         usage,

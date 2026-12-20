@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'futures',
   name: 'Happy Dance',
   description:
     '',
@@ -25,10 +26,6 @@ Visualize now.  Dream soon.
 
 
 `,
-  ...{
-    report: { future: { possibility: "", yours: "", theirs: "", babysteps: [] } }
-  },
-
   process:
     base.process +
     `

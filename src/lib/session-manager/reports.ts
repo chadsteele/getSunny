@@ -95,8 +95,10 @@ function readReports(): SessionReportEntry[] {
         phonetic_name: 'phonetic_name' in report ? report.phonetic_name : null,
         summary: report.summary,
         major_insights: 'major_insights' in report ? report.major_insights : null,
+        remaining_topics: 'remaining_topics' in report ? report.remaining_topics : null,
         rank: report.rank,
         comments: report.comments,
+        ...('reportData' in report ? { reportData: report.reportData } : {}),
       }),
     );
     return {

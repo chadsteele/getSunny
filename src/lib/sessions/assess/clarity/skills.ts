@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'skills',
   name: 'Skills',
   description:
     '',
@@ -27,12 +28,6 @@ What skill do you want to practice tomorrow?  Write it in your journal.
 
 
 `,
-  ...{
-    report: {
-      skills: { systems: [], good: [], bad: [], delegated: [] }
-    }
-  },
-
   process:
     base.process +
     `

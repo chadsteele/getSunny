@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'habits',
   name: 'Habits',
   description:
     '',
@@ -28,12 +29,6 @@ What habit do you want to start tomorrow?
 
 
 `,
-  ...{
-    report: {
-      habits: { good: [], bad: [], concerns: [] },
-    }
-  },
-
   process:
     base.process +
     `

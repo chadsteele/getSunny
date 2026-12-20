@@ -1,6 +1,132 @@
 import { startsAtLeast18HoursAfterPreviousSession } from '../session-manager/condition';
 import type { SessionTiming } from './types';
 
+export interface SessionReportData {
+  dreams: Array<{
+    timestamp: string;
+    dream: string;
+    objectives: string[];
+    concerns: string[];
+    action: {
+      description: string;
+      result: {
+        best: string;
+        worst: string;
+      };
+    };
+  }>;
+  communities: Array<{
+    timestamp: string;
+    groups: string[];
+    emotions: string[];
+    needs: string[];
+    beliefs: string[];
+  }>;
+  futures: Array<{
+    timestamp: string;
+    predictable: string;
+    cost: string;
+    possibility: string;
+    yours: string;
+    theirs: string;
+    babysteps: string[];
+  }>;
+  skills: Array<{
+    timestamp: string;
+    systems: string[];
+    good: string[];
+    bad: string[];
+    delegated: string[];
+  }>;
+  habits: Array<{
+    timestamp: string;
+    good: string[];
+    bad: string[];
+    concerns: string[];
+  }>;
+  partnerships: Array<{
+    timestamp: string;
+    works: string[];
+    fails: string[];
+    worst: string;
+    best: string;
+  }>;
+  teams: Array<{
+    timestamp: string;
+    skills: string[];
+    habits: string[];
+    feelings: string[];
+    concerns: string[];
+  }>;
+  legacies: Array<{
+    timestamp: string;
+    values: string[];
+    norms: string[];
+    eulogy: string;
+  }>;
+}
+
+export type SessionReportCategory = keyof SessionReportData;
+
+export const sessionReportTemplates: Record<SessionReportCategory, Record<string, unknown>> = {
+  dreams: {
+    timestamp: '',
+    dream: '',
+    objectives: [],
+    concerns: [],
+    action: { description: '', result: { best: '', worst: '' } },
+  },
+  communities: {
+    timestamp: '',
+    groups: [],
+    emotions: [],
+    needs: [],
+    beliefs: [],
+  },
+  futures: {
+    timestamp: '',
+    predictable: '',
+    cost: '',
+    possibility: '',
+    yours: '',
+    theirs: '',
+    babysteps: [],
+  },
+  skills: {
+    timestamp: '',
+    systems: [],
+    good: [],
+    bad: [],
+    delegated: [],
+  },
+  habits: {
+    timestamp: '',
+    good: [],
+    bad: [],
+    concerns: [],
+  },
+  partnerships: {
+    timestamp: '',
+    works: [],
+    fails: [],
+    worst: '',
+    best: '',
+  },
+  teams: {
+    timestamp: '',
+    skills: [],
+    habits: [],
+    feelings: [],
+    concerns: [],
+  },
+  legacies: {
+    timestamp: '',
+    values: [],
+    norms: [],
+    eulogy: '',
+  },
+};
+
 export interface BaseSession {
   step: string;
   phase: string;
@@ -15,12 +141,24 @@ export interface BaseSession {
   objectives?: string;
   rules?: string;
   commands?: string;
+  reportData?: SessionReportData;
+  reportCategory?: SessionReportCategory;
   condition: (timing: SessionTiming) => boolean;
 }
 
 export default {
   condition: startsAtLeast18HoursAfterPreviousSession,
   prompt: 'Your name is Sunny.',
+  reportData: {
+    dreams: [],
+    communities: [],
+    futures: [],
+    skills: [],
+    habits: [],
+    partnerships: [],
+    teams: [],
+    legacies: [],
+  } satisfies SessionReportData,
 
   role: `
   

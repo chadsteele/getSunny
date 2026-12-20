@@ -3,12 +3,13 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
-  name: 'Future: Opportunity Cost',
+  reportCategory: 'futures',
+  name: 'Opportunity Cost',
   description:
     '',
   path: '/Assess/Clarity/Future-Opportunity-Cost',
   intro: `Welcome back!
-  This session is called Future Opportunity Cost.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called Opportunity Cost.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 
@@ -24,10 +25,6 @@ What specific baby step will you take tomorrow?
 
 
 `,
-  ...{
-    report: { future: { ...base, predictable: "", cost: "", } }
-  },
-
   process:
     base.process +
     `

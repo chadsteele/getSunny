@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'teams',
   name: 'Team',
   description:
     '',
@@ -26,12 +27,6 @@ What will you do tomorrow to improve your leadership and build your team?
 
 
 `,
-  ...{
-    report: {
-      team: { skills: [], habits: [], feelings: [], concerns: [] },
-    }
-  },
-
   process:
     base.process +
     `

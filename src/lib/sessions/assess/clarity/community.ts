@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'communities',
   name: 'Community',
   description:
     '',
@@ -26,12 +27,6 @@ Sweet dreams.
 
 
 `,
-  ...{
-    report: {
-      community: { groups: [], emotions: [], needs: [], beliefs: [] },
-    }
-  },
-
   process:
     base.process +
     `

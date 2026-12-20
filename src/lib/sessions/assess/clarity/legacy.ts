@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'legacies',
   name: 'Legacy',
   description:
     '',
@@ -26,12 +27,6 @@ Feel free to review or expand any of the prior steps you feel could be improved.
 Sweet dreams.
 
 `,
-  ...{
-    report: {
-      Legacy: { values: [], norms: [], eulogy: "" }
-    }
-  },
-
   process:
     base.process +
     `

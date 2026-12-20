@@ -12,6 +12,7 @@ export function sessionContext(
       step: session.step,
       phase: session.phase,
       description: session.description,
+      reportCategory: session.reportCategory,
     },
     previousSession: previous
       ? {
@@ -21,6 +22,7 @@ export function sessionContext(
             summary: previous.report.summary,
             rank: previous.report.rank,
             comments: previous.report.comments,
+            reportData: previous.report.reportData,
           },
         }
       : null,

@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'dreams',
   name: 'Big Dreams',
   description:
     'You name the life you are actually investing in—the specific returns you want your money, time, and attention to produce.',
@@ -30,10 +31,6 @@ Get:
 1 baby step you'll do tomorrow, no matter how small
 
 `,
-  ...{
-    report: { dream: { description: '', objectives: [], concerns: [] } },
-  },
-
   process:
     base.process +
     `

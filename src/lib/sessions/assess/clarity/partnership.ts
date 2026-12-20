@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'partnerships',
   name: 'Partnership',
   description:
     '',
@@ -26,12 +27,6 @@ What partnership do you want to pursue or improve tomorrow?
 Dream about it.  
 
 `,
-  ...{
-    report: {
-      partnership: { works: [], fails: [], worst: "", best: "" },
-    }
-  },
-
   process:
     base.process +
     `

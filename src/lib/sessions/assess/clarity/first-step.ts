@@ -3,6 +3,7 @@ import type { BabyStep } from '../../types';
 
 export default {
   ...base,
+  reportCategory: 'dreams',
   name: 'First Step',
   description:
     '',
@@ -25,10 +26,6 @@ What is the worst result?
 Will you do it tomorrow?
 
 `,
-  ...{
-    report:{ dream:{ action:{description: '', result:{best: '', worst: ''}}}} 
-  },
-
   process:
     base.process +
     `
