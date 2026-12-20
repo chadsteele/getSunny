@@ -7,14 +7,23 @@
   import { getInitialUid } from '../lib/initial-uid';
   import outline from '../lib/sessions/outline';
   import type { BabyStep } from '../lib/sessions/types';
+  import { defaultSttSetting, loadSttSetting, saveSttSetting, type SttSetting } from '../lib/stt';
   import '../styles.css';
 
   let showingLogs = $state(false);
   let session = $state<BabyStep | null>(null);
   let loadError = $state('');
   let voiceAgent = $state<VoiceAgent>();
+  let sttSetting = $state<SttSetting>(defaultSttSetting());
+  let settingsError = $state('');
 
   onMount(() => {
+    try {
+      sttSetting = loadSttSetting();
+    } catch (error) {
+      console.error('[Sunny] Unable to load speech recognition setting:', error);
+      settingsError = 'Unable to load the saved speech recognition setting. Choose a setting to save it.';
+    }
     try {
       getInitialUid();
       session = currentSession();
@@ -39,6 +48,20 @@
     <Header
       {session}
       {showingLogs}
+      {sttSetting}
+      {settingsError}
+      onSttChange={(value) => {
+        try {
+          saveSttSetting(value);
+          sttSetting = value;
+          settingsError = '';
+          return true;
+        } catch (error) {
+          console.error('[Sunny] Unable to save speech recognition setting:', error);
+          settingsError = 'Unable to save speech recognition setting.';
+          return false;
+        }
+      }}
       onToggleView={() => (showingLogs = !showingLogs)}
       onReport={() => {
         showingLogs = true;
@@ -46,7 +69,7 @@
       }}
     />
     {#key session.path}
-      <VoiceAgent bind:this={voiceAgent} {showingLogs} {session} />
+      <VoiceAgent bind:this={voiceAgent} {showingLogs} {session} {sttSetting} {settingsError} />
     {/key}
   {:else if loadError}
     <p role="alert">{loadError}</p>

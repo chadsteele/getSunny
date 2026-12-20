@@ -29,8 +29,14 @@
   import { readChatStream, requestChatStream, type ChatRequest } from '../lib/chat-stream';
   import { createSpokenJsonStream, parseSpokenJson, spokenJsonInstruction } from '../lib/llm-json';
   import { sttUsage, summarizeUsage, unknownUsage, type UsageRecord } from '../lib/usage';
+  import { transcribe, type SttCapture, type SttSetting } from '../lib/stt';
 
-  let { showingLogs, session }: { showingLogs: boolean; session: BabyStep } = $props();
+  let { showingLogs, session, sttSetting, settingsError }: {
+    showingLogs: boolean;
+    session: BabyStep;
+    sttSetting: SttSetting;
+    settingsError: string;
+  } = $props();
   type Status = 'loading' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'error';
   const sessionChat = createSessionChat(untrack(() => session.path));
   const chatThread = sessionChat.chat;
@@ -70,18 +76,14 @@
   let microphoneGuidance = $state('');
   let playbackGuidance = $state('');
 
-  function startUsage(service: UsageRecord['service'], group: string) {
-    return chatThread.addUsage(unknownUsage(service), group);
+  function startUsage(service: UsageRecord['service'], group: string, model?: string) {
+    return chatThread.addUsage(unknownUsage(service, model), group);
   }
 
   function reportStatus(message: string, nextStatus?: Status) {
     statusMessage = message;
     console.log('[Sunny]', message);
     if (nextStatus) status = nextStatus;
-  }
-
-  function endpoint(name: string) {
-    return `/.netlify/functions/${name}`;
   }
 
   function conversationMessages() {
@@ -272,7 +274,7 @@
     console.log('[Sunny] LLM SaaS response complete');
   }
 
-  async function processRecording(audio: Blob) {
+  async function processRecording(capture: SttCapture) {
     if (responseInProgress) return;
     const version = conversationVersion;
     const turn = ++turnId;
@@ -284,28 +286,21 @@
     transcriptionAbort = controller;
     try {
       const group = crypto.randomUUID();
-      const usageId = startUsage('stt', group);
-      const response = await fetch(endpoint('transcribe'), {
-        method: 'POST',
-        headers: { 'content-type': audio.type || 'audio/webm' },
-        body: audio,
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        throw new Error(`Transcription failed (${response.status}): ${await response.text()}`);
-      }
-      const result: unknown = await response.json();
+      const model =
+        capture.kind === 'browser'
+          ? 'browser'
+          : capture.setting === 'deepgram-nova-3'
+            ? 'nova-3'
+            : 'gpt-4o-mini-transcribe';
+      const usageId = startUsage('stt', group, model);
+      const result = await transcribe(capture, controller.signal);
       if (
-        !result ||
-        typeof result !== 'object' ||
-        !('text' in result) ||
-        typeof result.text !== 'string' ||
-        !('duration' in result) ||
-        typeof result.duration !== 'number'
+        capture.kind === 'audio' &&
+        capture.setting === 'deepgram-nova-3' &&
+        result.duration !== null
       ) {
-        throw new Error('Invalid transcription response.');
+        chatThread.updateUsage(usageId, sttUsage(result.duration));
       }
-      chatThread.updateUsage(usageId, sttUsage(result.duration));
       const transcript = result.text.trim();
       if (version !== conversationVersion) return;
       if (!transcript) {
@@ -320,6 +315,7 @@
       if (version !== conversationVersion) return;
       console.error('[Sunny] Remote voice pipeline failed:', error);
       stopConversation();
+      microphone?.release();
       speaker.stop();
       microphoneMuted = true;
       let userMessage = 'Voice request failed.';
@@ -350,8 +346,8 @@
     }
   }
 
-  function stopListening() {
-    microphone?.stop();
+  function stopListening(force = false) {
+    microphone?.stop(force);
   }
 
   function canListen() {
@@ -372,11 +368,11 @@
     else sparkle?.stopMicrophone();
   }
 
-  function handleRecording(audio: Blob) {
+  function handleRecording(capture: SttCapture) {
     recordingPending = false;
     replaceInterruptedTurn();
     reportStatus('', 'thinking');
-    void processRecording(audio);
+    void processRecording(capture);
   }
 
   function handleSpeechError(error: unknown) {
@@ -412,7 +408,7 @@
     conversationActive = false;
     recordingPending = false;
     reportAfterResponse = false;
-    stopListening();
+    stopListening(true);
     status = 'paused';
   }
 
@@ -460,7 +456,6 @@
     }
     try {
       if (responseInProgress || sunnySpeaking) interruptSunny();
-      recordingPending = false;
       await startConversation();
     } catch (error) {
       microphoneMuted = true;
@@ -739,7 +734,7 @@
         usageEntries={chatThread.usageEntries}
         {showUsage}
         {syncError}
-        guidance={playbackGuidance || microphoneGuidance}
+        guidance={settingsError || playbackGuidance || microphoneGuidance}
         {liveTranscript}
         {speakingSentence}
         {reviewMessageId}
@@ -774,10 +769,11 @@
         active={canListen() && status === 'listening'}
         {canListen}
         silenceTimeoutMs={speechSilenceTimeoutMs}
+        setting={sttSetting}
         onToggle={toggleMicrophone}
         onHold={handleMicrophoneHold}
         onStreamChange={handleMicrophoneStream}
-        onRecording={handleRecording}
+        onCapture={handleRecording}
         onError={handleSpeechError}
         onNoSpeechTimeout={handleNoSpeechTimeout}
         onRecordingStart={() => reportStatus('Listening')}

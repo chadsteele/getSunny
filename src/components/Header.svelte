@@ -4,19 +4,32 @@
   import { cubicOut } from 'svelte/easing';
   import type { BabyStep } from '../lib/sessions/types';
   import { hasSsoSession } from '../lib/sso-session';
+  import { isSttSetting, sttOptions, type SttSetting } from '../lib/stt';
 
   interface Props {
     session: BabyStep;
     showingLogs: boolean;
     onToggleView: () => void;
     onReport: () => void;
+    sttSetting: SttSetting;
+    settingsError: string;
+    onSttChange: (value: SttSetting) => boolean;
   }
 
-  let { session, showingLogs, onToggleView, onReport }: Props = $props();
+  let {
+    session,
+    showingLogs,
+    onToggleView,
+    onReport,
+    sttSetting,
+    settingsError,
+    onSttChange,
+  }: Props = $props();
   let menuOpen = $state(false);
   let deleteConfirmOpen = $state(false);
   let systemResetConfirmOpen = $state(false);
   let signedIn = $state(false);
+  let settingsOpen = $state(false);
   let menuButton: HTMLButtonElement;
 
   onMount(() => {
@@ -133,7 +146,14 @@
         </svg>
         Sessions
       </a>
-      <a href="#settings" onclick={() => (menuOpen = false)}>
+      <button
+        type="button"
+        class="menu-action"
+        onclick={() => {
+          settingsOpen = true;
+          closeMenu();
+        }}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="m9.5 3 .6 2a7.5 7.5 0 0 1 3.8 0l.6-2 2.2.9-.6 2a7.5 7.5 0 0 1 2.7 2.7l2-.6.9 2.2-2 .6a7.5 7.5 0 0 1 0 3.8l2 .6-.9 2.2-2-.6a7.5 7.5 0 0 1-2.7 2.7l.6 2-2.2.9-.6-2a7.5 7.5 0 0 1-3.8 0l-.6 2-2.2-.9.6-2a7.5 7.5 0 0 1-2.7-2.7l-2 .6-.9-2.2 2-.6a7.5 7.5 0 0 1 0-3.8l-2-.6.9-2.2 2 .6a7.5 7.5 0 0 1 2.7-2.7l-.6-2L9.5 3Z"
@@ -141,7 +161,7 @@
           <circle cx="12" cy="12" r="2.5" />
         </svg>
         Settings
-      </a>
+      </button>
       <button
         type="button"
         class="menu-action"
@@ -205,6 +225,39 @@
   {/if}
 </div>
 
+{#if settingsOpen}
+  <div class="modal-backdrop" role="presentation">
+    <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <label for="stt-setting">Speech recognition</label>
+      <select
+        id="stt-setting"
+        value={sttSetting}
+        onchange={(event) => {
+          const value = event.currentTarget.value;
+          if (!isSttSetting(value) || !onSttChange(value)) {
+            event.currentTarget.value = sttSetting;
+          }
+        }}
+      >
+        {#each sttOptions as option}
+          <option value={option.value}>{option.label}</option>
+        {/each}
+      </select>
+      <p>
+        Changes apply the next time you start listening. Browser recognition may send audio to your
+        browser provider.
+      </p>
+      {#if settingsError}<p role="alert">{settingsError}</p>{/if}
+      <div class="modal-actions">
+        <button type="button" class="cancel-button" onclick={() => (settingsOpen = false)}>
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 {#if deleteConfirmOpen}
   <div class="modal-backdrop" role="presentation">
     <div
@@ -246,7 +299,11 @@
         to its initial state as if visiting for the first time. This action cannot be undone.
       </p>
       <div class="modal-actions">
-        <button type="button" class="cancel-button" onclick={() => (systemResetConfirmOpen = false)}>
+        <button
+          type="button"
+          class="cancel-button"
+          onclick={() => (systemResetConfirmOpen = false)}
+        >
           Cancel
         </button>
         <button type="button" class="confirm-delete-button" onclick={systemReset}>
@@ -430,6 +487,21 @@
     color: #c29b55;
     font-size: 13px;
     line-height: 1.5;
+  }
+  .confirm-modal label {
+    display: block;
+    margin: 18px 0 8px;
+    color: #eeb64e;
+    font-size: 13px;
+  }
+  .confirm-modal select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #79551f;
+    border-radius: 7px;
+    color: #fff0bd;
+    background: #100b05;
+    font: inherit;
   }
   .modal-actions {
     display: flex;

@@ -16,8 +16,9 @@ const rates = {
   sttPerMinute: 0.0043,
 };
 
-export function unknownUsage(service: UsageRecord['service']): UsageRecord {
-  const model = { llm: 'zai-org-glm-5-2', stt: 'nova-3', tts: 'gpt-4o-mini-tts' }[service];
+export function unknownUsage(service: UsageRecord['service'], selectedModel?: string): UsageRecord {
+  const model =
+    selectedModel ?? { llm: 'zai-org-glm-5-2', stt: 'nova-3', tts: 'gpt-4o-mini-tts' }[service];
   return {
     service,
     model,

@@ -29,6 +29,43 @@ test('transcription exposes provider duration', async () => {
   }
 });
 
+test('OpenAI transcription uses the selected model and keeps credentials server-side', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.SUNNY_OPENAI_API_KEY;
+  process.env.SUNNY_OPENAI_API_KEY = 'test-key';
+  let upstream;
+  globalThis.fetch = async (url, init) => {
+    upstream = { url, ...init };
+    return Response.json({ text: 'hello from OpenAI' });
+  };
+  try {
+    const response = await transcribe(
+      new Request('http://localhost/transcribe?provider=openai-gpt-4o-mini-transcribe', {
+        method: 'POST',
+        body: 'audio',
+        headers: { 'content-type': 'audio/mp4' },
+      }),
+    );
+    assert.deepEqual(await response.json(), { text: 'hello from OpenAI', duration: null });
+    assert.equal(upstream.url, 'https://api.openai.com/v1/audio/transcriptions');
+    assert.equal(upstream.headers.Authorization, 'Bearer test-key');
+    assert.equal(upstream.body.get('model'), 'gpt-4o-mini-transcribe');
+    assert.equal(upstream.body.get('file').name, 'recording.mp4');
+    assert.equal(await upstream.body.get('file').text(), 'audio');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.SUNNY_OPENAI_API_KEY;
+    else process.env.SUNNY_OPENAI_API_KEY = originalKey;
+  }
+});
+
+test('transcription rejects unrecognized providers before making a request', async () => {
+  const response = await transcribe(
+    new Request('http://localhost/transcribe?provider=other', { method: 'POST', body: 'audio' }),
+  );
+  assert.equal(response.status, 400);
+});
+
 test('TTS preserves audio and provides instruction length for estimates', async () => {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.SUNNY_OPENAI_API_KEY;

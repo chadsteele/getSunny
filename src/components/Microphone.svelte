@@ -3,6 +3,7 @@
   import AudioControl from './AudioControl.svelte';
   import SpeechToText from './SpeechToText.svelte';
   import { logger as console } from '../lib/logger';
+  import type { SttCapture, SttSetting } from '../lib/stt';
 
   interface Props {
     muted: boolean;
@@ -12,7 +13,8 @@
     onToggle: () => void | Promise<void>;
     onHold: () => void;
     onStreamChange: (stream: MediaStream | undefined) => void;
-    onRecording: (audio: Blob) => void;
+    setting: SttSetting;
+    onCapture: (capture: SttCapture) => void;
     onError: (error: unknown) => void;
     onNoSpeechTimeout?: () => void;
     onRecordingStart?: () => void;
@@ -26,7 +28,8 @@
     onToggle,
     onHold,
     onStreamChange,
-    onRecording,
+    setting,
+    onCapture,
     onError,
     onNoSpeechTimeout,
     onRecordingStart,
@@ -38,15 +41,16 @@
 
   // The stream stays open once acquired so unmuting is instant; while not
   // listening, nothing is recorded, transcribed, or animated.
-  export function stop() {
+  export function stop(force = false) {
     version += 1;
+    speechToText?.cancel(force);
     if (!listening) return;
     listening = false;
     onStreamChange(undefined);
   }
 
   export function release() {
-    stop();
+    stop(true);
     stream?.getTracks().forEach((track) => track.stop());
     stream = undefined;
   }
@@ -100,7 +104,8 @@
   {active}
   stream={listening ? stream : undefined}
   {silenceTimeoutMs}
-  {onRecording}
+  {setting}
+  {onCapture}
   {onError}
   {onNoSpeechTimeout}
   {onRecordingStart}
