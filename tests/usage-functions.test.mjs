@@ -96,6 +96,60 @@ test('TTS preserves audio and provides instruction length for estimates', async 
   }
 });
 
+test('Deepgram TTS uses its selected model and server-side credential', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.DEEPGRAM_API_KEY;
+  process.env.DEEPGRAM_API_KEY = 'test-key';
+  let upstream;
+  globalThis.fetch = async (url, init) => {
+    upstream = { url, ...init };
+    return new Response('deepgram audio', { headers: { 'content-type': 'audio/mpeg' } });
+  };
+  try {
+    const response = await tts(new Request('http://localhost/tts', {
+      method: 'POST',
+      body: JSON.stringify({ text: ' hello ', provider: 'deepgram-aura-2' }),
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), 'deepgram audio');
+    assert.equal(upstream.url, 'https://api.deepgram.com/v1/speak?model=aura-2-thalia-en');
+    assert.equal(upstream.headers.Authorization, 'Token test-key');
+    assert.deepEqual(JSON.parse(upstream.body), { text: 'hello' });
+    assert.equal(response.headers.get('x-sunny-tts-instruction-length'), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.DEEPGRAM_API_KEY;
+    else process.env.DEEPGRAM_API_KEY = originalKey;
+  }
+});
+
+test('TTS rejects unknown providers before making a request', async () => {
+  const response = await tts(new Request('http://localhost/tts', {
+    method: 'POST',
+    body: JSON.stringify({ text: 'hello', provider: 'other' }),
+  }));
+  assert.equal(response.status, 400);
+});
+
+test('Deepgram TTS surfaces upstream failures', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.DEEPGRAM_API_KEY;
+  process.env.DEEPGRAM_API_KEY = 'test-key';
+  globalThis.fetch = async () => new Response('upstream error', { status: 429 });
+  try {
+    const response = await tts(new Request('http://localhost/tts', {
+      method: 'POST',
+      body: JSON.stringify({ text: 'hello', provider: 'deepgram-aura-2' }),
+    }));
+    assert.equal(response.status, 502);
+    assert.match((await response.json()).error, /429/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.DEEPGRAM_API_KEY;
+    else process.env.DEEPGRAM_API_KEY = originalKey;
+  }
+});
+
 test('Venice streams text and the final provider usage as separate events', async () => {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.VENICE_API_KEY;

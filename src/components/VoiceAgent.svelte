@@ -30,11 +30,13 @@
   import { createSpokenJsonStream, parseSpokenJson, spokenJsonInstruction } from '../lib/llm-json';
   import { sttUsage, summarizeUsage, unknownUsage, type UsageRecord } from '../lib/usage';
   import { transcribe, type SttCapture, type SttSetting } from '../lib/stt';
+  import type { TtsSetting } from '../lib/tts';
 
-  let { showingLogs, session, sttSetting, settingsError }: {
+  let { showingLogs, session, sttSetting, ttsSetting, settingsError }: {
     showingLogs: boolean;
     session: BabyStep;
     sttSetting: SttSetting;
+    ttsSetting: TtsSetting;
     settingsError: string;
   } = $props();
   type Status = 'loading' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'error';
@@ -750,6 +752,7 @@
       <Speaker
         bind:this={speaker}
         muted={speakerMuted}
+        setting={ttsSetting}
         onToggle={toggleSpeaker}
         onSpeakingSentence={handleSpeakingSentence}
         onSpeakingEnd={handleSpeakingEnd}
@@ -758,7 +761,7 @@
         onVisualizerStart={(audio) => sparkle.startSpeaker(audio)}
         onVisualizerStop={() => sparkle?.stopSpeaker()}
         onError={handleSpeakingError}
-        onUsageStart={(group) => startUsage('tts', group)}
+        onUsageStart={(group, model) => startUsage('tts', group, model)}
         onUsage={(id, usage) => chatThread.updateUsage(id, usage)}
       />
     {/snippet}

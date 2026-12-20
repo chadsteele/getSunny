@@ -5,6 +5,7 @@
   import type { BabyStep } from '../lib/sessions/types';
   import { hasSsoSession } from '../lib/sso-session';
   import { isSttSetting, sttOptions, type SttSetting } from '../lib/stt';
+  import { isTtsSetting, ttsOptions, type TtsSetting } from '../lib/tts';
 
   interface Props {
     session: BabyStep;
@@ -12,8 +13,10 @@
     onToggleView: () => void;
     onReport: () => void;
     sttSetting: SttSetting;
+    ttsSetting: TtsSetting;
     settingsError: string;
     onSttChange: (value: SttSetting) => boolean;
+    onTtsChange: (value: TtsSetting) => boolean;
   }
 
   let {
@@ -22,8 +25,10 @@
     onToggleView,
     onReport,
     sttSetting,
+    ttsSetting,
     settingsError,
     onSttChange,
+    onTtsChange,
   }: Props = $props();
   let menuOpen = $state(false);
   let deleteConfirmOpen = $state(false);
@@ -248,6 +253,20 @@
         Changes apply the next time you start listening. Browser recognition may send audio to your
         browser provider.
       </p>
+      <label for="tts-setting">Speech synthesis</label>
+      <select
+        id="tts-setting"
+        value={ttsSetting}
+        onchange={(event) => {
+          const value = event.currentTarget.value;
+          if (!isTtsSetting(value) || !onTtsChange(value)) event.currentTarget.value = ttsSetting;
+        }}
+      >
+        {#each ttsOptions as option}
+          <option value={option.value}>{option.label}</option>
+        {/each}
+      </select>
+      <p>Changes apply to newly queued speech. Browser speech depends on available system voices.</p>
       {#if settingsError}<p role="alert">{settingsError}</p>{/if}
       <div class="modal-actions">
         <button type="button" class="cancel-button" onclick={() => (settingsOpen = false)}>

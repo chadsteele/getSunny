@@ -3,8 +3,8 @@ import { logger as console } from './logger';
 // Change the version when the voice, speed, or speech instructions change.
 const cacheName = 'sunny-tts-v2';
 
-function cacheKey(text: string) {
-  return new Request(`/tts-cache/${encodeURIComponent(text)}`);
+function cacheKey(text: string, setting: string) {
+  return new Request(`/tts-cache/${encodeURIComponent(setting)}/${encodeURIComponent(text)}`);
 }
 
 let cachePromise: Promise<Cache> | undefined;
@@ -20,9 +20,9 @@ function openCache() {
   return cachePromise;
 }
 
-export async function readCachedSpeech(text: string): Promise<Blob | undefined> {
+export async function readCachedSpeech(text: string, setting: string): Promise<Blob | undefined> {
   try {
-    const response = await (await openCache())?.match(cacheKey(text));
+    const response = await (await openCache())?.match(cacheKey(text, setting));
     return response?.blob();
   } catch (error) {
     console.warn('[Sunny] Unable to read persistent audio cache:', error);
@@ -30,10 +30,10 @@ export async function readCachedSpeech(text: string): Promise<Blob | undefined> 
   }
 }
 
-export async function writeCachedSpeech(text: string, blob: Blob) {
+export async function writeCachedSpeech(text: string, blob: Blob, setting: string) {
   try {
     await (await openCache())?.put(
-      cacheKey(text),
+      cacheKey(text, setting),
       new Response(blob, { headers: { 'content-type': blob.type || 'audio/mpeg' } }),
     );
   } catch (error) {

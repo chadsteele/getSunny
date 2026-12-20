@@ -3,11 +3,13 @@
   import { normalizeForDisplay, normalizeForSpeech, splitSentences } from '../lib/speech-text';
   import { logger as console } from '../lib/logger';
   import AudioControl from './AudioControl.svelte';
-  import { ttsUsage, type UsageRecord } from '../lib/usage';
+  import { ttsUsage, unknownUsage, type UsageRecord } from '../lib/usage';
   import { clearCachedSpeech, readCachedSpeech, writeCachedSpeech } from '../lib/tts-cache';
+  import { playBrowserSpeech, prepareSpeech, type TtsSetting } from '../lib/tts';
 
   interface Props {
     muted: boolean;
+    setting: TtsSetting;
     onSpeakingSentence?: (sentence: string, keepBottom: boolean) => void;
     onSpeakingEnd?: () => void;
     onPlaybackBlocked?: () => void;
@@ -16,12 +18,13 @@
     onVisualizerStop: () => void;
     onToggle: () => void;
     onError?: (error: unknown) => void;
-    onUsageStart: (group: string) => number;
+    onUsageStart: (group: string, model: string) => number;
     onUsage: (id: number, usage: UsageRecord) => void;
   }
 
   let {
     muted,
+    setting,
     onSpeakingSentence,
     onSpeakingEnd,
     onPlaybackBlocked,
@@ -46,6 +49,7 @@
   let playbackVersion = 0;
   let pendingPlaybackResolve: (() => void) | undefined;
   let playbackUnlocked = false;
+  let browserSpeaking = false;
   const shortCache = new Map<string, Blob>();  // ≤50 chars: frequent short phrases
   const longCache = new Map<string, Blob>();   // 51-200 chars: longer responses
   
@@ -68,50 +72,55 @@
     }
   }
 
-  type SpeechResult = { blob: Blob } | { error: unknown };
+  type SpeechResult = { blob: Blob } | { browserText: string } | { error: unknown };
   type SpeechJob = {
     sentence: string;
+    setting: TtsSetting;
     group: string;
     controller: AbortController;
     result?: Promise<SpeechResult>;
   };
   let speechJobs: SpeechJob[] = [];
 
-  async function generateSpeech(text: string, signal: AbortSignal, group: string) {
+  async function generateSpeech(text: string, signal: AbortSignal, group: string, selected: TtsSetting): Promise<SpeechResult> {
     console.log(`[Sunny] generateSpeech: "${text}" (${text.length} chars)`);
+    if (selected === 'browser') {
+      const prepared = await prepareSpeech(selected, text, signal);
+      if (prepared.kind !== 'browser') throw new Error('Invalid browser speech response.');
+      return { browserText: prepared.text };
+    }
+    const key = `${selected}:${text}`;
     
     // Check appropriate cache tier
-    if (text.length <= 50 && shortCache.has(text)) {
+    if (text.length <= 50 && shortCache.has(key)) {
       console.log(`[Sunny] ✓ SHORT CACHE HIT`);
-      return shortCache.get(text)!;
+      return { blob: shortCache.get(key)! };
     }
-    if (text.length <= 200 && longCache.has(text)) {
+    if (text.length <= 200 && longCache.has(key)) {
       console.log(`[Sunny] ✓ LONG CACHE HIT`);
-      return longCache.get(text)!;
+      return { blob: longCache.get(key)! };
     }
     if (text.length <= 200) {
-      const stored = await readCachedSpeech(text);
+      const stored = await readCachedSpeech(text, selected);
       if (stored) {
-        (text.length <= 50 ? shortCache : longCache).set(text, stored);
+        (text.length <= 50 ? shortCache : longCache).set(key, stored);
         console.log(`[Sunny] ✓ PERSISTENT CACHE HIT`);
-        return stored;
+        return { blob: stored };
       }
     }
 
     console.log(`[Sunny] ✗ Cache miss, calling API...`);
-    const usageId = onUsageStart(group);
+    const model = selected === 'deepgram-aura-2' ? 'aura-2-thalia-en' : 'gpt-4o-mini-tts';
+    const usageId = onUsageStart(group, model);
     
     let lastError: Error | undefined;
     // Retry up to 2 times on timeout or network errors
     for (let attempt = 0; attempt < 3; attempt++) {
       if (signal.aborted) throw new Error('Speech generation cancelled.');
       try {
-        const response = await fetch('/.netlify/functions/tts', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text }),
-          signal,
-        });
+        const prepared = await prepareSpeech(selected, text, signal);
+        if (prepared.kind !== 'audio') throw new Error('Invalid remote speech response.');
+        const { response } = prepared;
         
         if (!response.ok) {
           const body = await response.text();
@@ -141,16 +150,18 @@
         
         // Cache in appropriate tier
         if (text.length <= 50) {
-          shortCache.set(text, blob);
+          shortCache.set(key, blob);
           console.log(`[Sunny] ✓ Cached in SHORT tier`);
         } else if (text.length <= 200) {
-          longCache.set(text, blob);
+          longCache.set(key, blob);
           console.log(`[Sunny] ✓ Cached in LONG tier`);
         }
-        if (text.length <= 200) await writeCachedSpeech(text, blob);
+        if (text.length <= 200) await writeCachedSpeech(text, blob, selected);
 
         const length = response.headers.get('x-sunny-tts-instruction-length');
-        if (length === null || !/^\d+$/.test(length)) {
+        if (selected === 'deepgram-aura-2') {
+          onUsage(usageId, unknownUsage('tts', model));
+        } else if (length === null || !/^\d+$/.test(length)) {
           console.warn('[Sunny] Speech usage estimate unavailable: missing instruction length.');
           onUsage(usageId, {
             service: 'tts',
@@ -164,7 +175,7 @@
         } else {
           onUsage(usageId, ttsUsage(text, Number(length)));
         }
-        return blob;
+        return { blob };
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
         const isTimeout = lastError.message.includes('timeout') || lastError.message.includes('timed out');
@@ -209,7 +220,7 @@
       try {
         await acquireFetchSlot(job.controller.signal);
         try {
-          return { blob: await generateSpeech(job.sentence, job.controller.signal, job.group) };
+          return await generateSpeech(job.sentence, job.controller.signal, job.group, job.setting);
         } finally {
           releaseFetchSlot();
         }
@@ -242,6 +253,12 @@
       });
   }
 
+  async function waitWhilePaused(requestVersion: number) {
+    while (paused && requestVersion === playbackVersion) {
+      await new Promise<void>((resolve) => (resumeWaiters = [...resumeWaiters, resolve]));
+    }
+  }
+
   async function playSentence(
     text: string,
     job: SpeechJob,
@@ -252,11 +269,24 @@
     if (!job.result) throw new Error('Speech request was not started.');
     
     const result = await job.result;
-    while (paused && requestVersion === playbackVersion) {
-      await new Promise<void>((resolve) => (resumeWaiters = [...resumeWaiters, resolve]));
-    }
+    await waitWhilePaused(requestVersion);
     if (muted || requestVersion !== playbackVersion) return;
     if ('error' in result) throw result.error;
+    if ('browserText' in result) {
+      const keepBottom = (await onReady?.()) === true;
+      await waitWhilePaused(requestVersion);
+      if (muted || requestVersion !== playbackVersion) return;
+      onSpeakingSentence?.(text, keepBottom);
+      browserSpeaking = true;
+      onPlaybackStarted?.();
+      try {
+        await playBrowserSpeech(result.browserText, job.controller.signal);
+      } finally {
+        browserSpeaking = false;
+        onSpeakingEnd?.();
+      }
+      return;
+    }
     const { blob } = result;
     
     cancelled = false;
@@ -279,7 +309,8 @@
       audioUrl = URL.createObjectURL(blob);
       audio.src = audioUrl;
       
-      const keepBottom = (onReady?.()) === true;
+      const keepBottom = (await onReady?.()) === true;
+      await waitWhilePaused(requestVersion);
       if (muted || requestVersion !== playbackVersion) return;
       onSpeakingSentence?.(text, keepBottom);
       onVisualizerStart(audio);
@@ -297,7 +328,8 @@
       return;
     }
     
-    const keepBottom = (onReady?.()) === true;
+    const keepBottom = (await onReady?.()) === true;
+    await waitWhilePaused(requestVersion);
     if (muted || requestVersion !== playbackVersion) return;
     onSpeakingSentence?.(text, keepBottom);
     
@@ -332,13 +364,13 @@
     debugCache();
     
     if (sentence.length <= 200) {
-      const isCached = (sentence.length <= 50 ? shortCache : longCache).has(sentence);
+      const isCached = (sentence.length <= 50 ? shortCache : longCache).has(`${setting}:${sentence}`);
       const tier = sentence.length <= 50 ? 'short' : 'long';
       console.log(`[Sunny] Queue: "${sentence.slice(0, 40)}${sentence.length > 40 ? '...' : ''}" (${sentence.length} chars, ${tier} tier) ${isCached ? '✓ cached' : '✗ new'}`);
     }
     
     const requestVersion = playbackVersion;
-    const job: SpeechJob = { sentence, group, controller: new AbortController() };
+    const job: SpeechJob = { sentence, group, setting, controller: new AbortController() };
     speechJobs.push(job);
     prefetchSpeech(job);
     speechQueue = speechQueue
@@ -379,6 +411,7 @@
   // Pausing holds playback only; speech generation keeps running in the background.
   export function pause() {
     paused = true;
+    if (browserSpeaking) window.speechSynthesis.pause();
     void audioContext?.suspend();
     audio?.pause();
   }
@@ -386,6 +419,7 @@
   export function resume() {
     if (!paused) return;
     paused = false;
+    if (browserSpeaking) window.speechSynthesis.resume();
     void audioContext?.resume();
     void audio?.play().catch(() => {});
     releaseResumeWaiters();
@@ -400,6 +434,7 @@
   export function stop() {
     if (paused) {
       paused = false;
+      if (browserSpeaking) window.speechSynthesis.resume();
       void audioContext?.resume();
     }
     releaseResumeWaiters();

@@ -8,6 +8,7 @@
   import outline from '../lib/sessions/outline';
   import type { BabyStep } from '../lib/sessions/types';
   import { defaultSttSetting, loadSttSetting, saveSttSetting, type SttSetting } from '../lib/stt';
+  import { defaultTtsSetting, loadTtsSetting, saveTtsSetting, type TtsSetting } from '../lib/tts';
   import '../styles.css';
 
   let showingLogs = $state(false);
@@ -15,7 +16,9 @@
   let loadError = $state('');
   let voiceAgent = $state<VoiceAgent>();
   let sttSetting = $state<SttSetting>(defaultSttSetting());
+  let ttsSetting = $state<TtsSetting>(defaultTtsSetting);
   let settingsError = $state('');
+  let ttsSettingsError = $state('');
 
   onMount(() => {
     try {
@@ -23,6 +26,12 @@
     } catch (error) {
       console.error('[Sunny] Unable to load speech recognition setting:', error);
       settingsError = 'Unable to load the saved speech recognition setting. Choose a setting to save it.';
+    }
+    try {
+      ttsSetting = loadTtsSetting();
+    } catch (error) {
+      console.error('[Sunny] Unable to load speech synthesis setting:', error);
+      ttsSettingsError = 'Unable to load the saved speech synthesis setting. Choose a setting to save it.';
     }
     try {
       getInitialUid();
@@ -49,7 +58,8 @@
       {session}
       {showingLogs}
       {sttSetting}
-      {settingsError}
+      {ttsSetting}
+      settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')}
       onSttChange={(value) => {
         try {
           saveSttSetting(value);
@@ -62,6 +72,18 @@
           return false;
         }
       }}
+      onTtsChange={(value) => {
+        try {
+          saveTtsSetting(value);
+          ttsSetting = value;
+          ttsSettingsError = '';
+          return true;
+        } catch (error) {
+          console.error('[Sunny] Unable to save speech synthesis setting:', error);
+          ttsSettingsError = 'Unable to save speech synthesis setting.';
+          return false;
+        }
+      }}
       onToggleView={() => (showingLogs = !showingLogs)}
       onReport={() => {
         showingLogs = true;
@@ -69,7 +91,7 @@
       }}
     />
     {#key session.path}
-      <VoiceAgent bind:this={voiceAgent} {showingLogs} {session} {sttSetting} {settingsError} />
+      <VoiceAgent bind:this={voiceAgent} {showingLogs} {session} {sttSetting} {ttsSetting} settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')} />
     {/key}
   {:else if loadError}
     <p role="alert">{loadError}</p>
