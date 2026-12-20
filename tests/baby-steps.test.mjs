@@ -88,6 +88,43 @@ test('opening includes remaining session fields, including new fields, without r
   );
 });
 
+test('opening handles optional session category and previous report data', () => {
+  const session = { ...steps[0], reportCategory: undefined };
+  const previous = {
+    path: steps[0].path,
+    report: { name: 'Sam', summary: 'A goal', rank: null, comments: null },
+  };
+  const context = sessionContext(session, previous);
+  const payload = JSON.parse(openingPrompt(session, 'Opening', context));
+  assert.equal(Object.hasOwn(payload.context.session, 'reportCategory'), false);
+  assert.equal(Object.hasOwn(payload.context.previousSession.report, 'reportData'), false);
+  assert.equal(payload.context.previousSession.report.summary, 'A goal');
+  const categorizedContext = sessionContext(steps[0], previous);
+  const categorizedPayload = JSON.parse(openingPrompt(steps[0], 'Opening', categorizedContext));
+  assert.equal(categorizedPayload.context.session.reportCategory, steps[0].reportCategory);
+  assert.equal(Object.hasOwn(categorizedPayload.context.previousSession.report, 'reportData'), false);
+
+  const reportData = { dreams: [{ dream: 'A goal' }] };
+  const withData = sessionContext(steps[0], {
+    ...previous,
+    report: { ...previous.report, reportData },
+  });
+  const withDataPayload = JSON.parse(openingPrompt(steps[0], 'Opening', withData));
+  assert.equal(withDataPayload.context.session.reportCategory, steps[0].reportCategory);
+  assert.deepEqual(withDataPayload.context.previousSession.report.reportData, reportData);
+  assert.throws(
+    () =>
+      openingPrompt(steps[0], 'Opening', {
+        ...withData,
+        previousSession: {
+          ...withData.previousSession,
+          report: { ...withData.previousSession.report, reportData: { dreams: [undefined] } },
+        },
+      }),
+    /non-JSON value/,
+  );
+});
+
 test('sessions inherit the common values for their step and phase', async () => {
   const root = (await server.ssrLoadModule('/src/lib/sessions/base.ts')).default;
   assert.equal(root.condition, condition);
