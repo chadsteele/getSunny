@@ -16,7 +16,8 @@
   let microphoneFrame: number | undefined;
   let speakerContext: AudioContext | undefined;
   let speakerAnalyser: AnalyserNode | undefined;
-  let speakerSource: MediaElementAudioSourceNode | undefined;
+  let speakerSource: AudioNode | undefined;
+  let mediaSource: MediaElementAudioSourceNode | undefined;
   let speakerData: Uint8Array<ArrayBuffer> | undefined;
   let speakerFrame: number | undefined;
 
@@ -69,31 +70,49 @@
     speakerFrame = requestAnimationFrame(updateSpeaker);
   }
 
-  export function startSpeaker(audio: HTMLAudioElement) {
-    speakerContext ??= new AudioContext();
-    if (!speakerAnalyser) {
-      speakerAnalyser = speakerContext.createAnalyser();
-      speakerAnalyser.fftSize = 256;
-      speakerData = new Uint8Array(speakerAnalyser.fftSize);
-      speakerSource ??= speakerContext.createMediaElementSource(audio);
-      speakerSource.connect(speakerAnalyser);
-      speakerAnalyser.connect(speakerContext.destination);
+  function updateBrowserSpeaker() {
+    intensity = 0.45 + 0.2 * Math.sin(performance.now() / 180);
+    speakerFrame = requestAnimationFrame(updateBrowserSpeaker);
+  }
+
+  export function startSpeaker(audio: HTMLAudioElement | AudioNode | null) {
+    stopSpeaker();
+    if (audio === null) {
+      speakerFrame = requestAnimationFrame(updateBrowserSpeaker);
+      return;
     }
-    void speakerContext.resume();
+    if (audio instanceof HTMLAudioElement) {
+      speakerContext ??= new AudioContext();
+      mediaSource ??= speakerContext.createMediaElementSource(audio);
+      speakerSource = mediaSource;
+      speakerAnalyser = speakerContext.createAnalyser();
+      speakerAnalyser.connect(speakerContext.destination);
+      void speakerContext.resume();
+    } else {
+      speakerSource = audio;
+      speakerAnalyser = audio.context.createAnalyser();
+    }
+    speakerAnalyser.fftSize = 256;
+    speakerData = new Uint8Array(speakerAnalyser.fftSize);
+    speakerSource.connect(speakerAnalyser);
     if (speakerFrame === undefined) speakerFrame = requestAnimationFrame(updateSpeaker);
   }
 
   export function stopSpeaker() {
     if (speakerFrame !== undefined) cancelAnimationFrame(speakerFrame);
     speakerFrame = undefined;
+    if (speakerSource && speakerAnalyser) speakerSource.disconnect(speakerAnalyser);
+    speakerAnalyser?.disconnect();
+    speakerSource = undefined;
+    speakerAnalyser = undefined;
+    speakerData = undefined;
     intensity = 0.18;
   }
 
   onMount(() => () => {
     stopMicrophone();
     stopSpeaker();
-    speakerSource?.disconnect();
-    speakerAnalyser?.disconnect();
+    mediaSource?.disconnect();
     void speakerContext?.close();
   });
 </script>

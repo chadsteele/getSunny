@@ -57,6 +57,46 @@ test('review truncation flags removed messages without exposing them', () => {
   assert.equal(retained[2].deleted, true);
 });
 
+test('replaces an incomplete reply and truncates later messages only after saving', () => {
+  const store = createChatThreadStore('repair-test');
+  store.add('user', 'Tell me more.');
+  const reply = store.add('assistant', '...');
+  store.add('user', 'A later message');
+  store.replaceFrom(reply, 'Here is the repaired reply.');
+  assert.deepEqual(
+    store.messages.map((message) => message.content),
+    ['Tell me more.', 'Here is the repaired reply.'],
+  );
+  const restored = createChatThreadStore('repair-test');
+  restored.restore();
+  assert.deepEqual(
+    restored.messages.map((message) => message.content),
+    ['Tell me more.', 'Here is the repaired reply.'],
+  );
+});
+
+test('keeps the existing conversation when a replacement cannot be saved', () => {
+  const store = createChatThreadStore('repair-failure-test');
+  const reply = store.add('assistant', '...');
+  store.add('user', 'Keep this later message');
+  const setItem = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = () => {
+    throw new Error('Storage unavailable');
+  };
+  try {
+    assert.throws(
+      () => store.replaceFrom(reply, 'A complete replacement response.'),
+      /Storage unavailable/,
+    );
+    assert.deepEqual(
+      store.messages.map((message) => message.content),
+      ['...', 'Keep this later message'],
+    );
+  } finally {
+    globalThis.localStorage.setItem = setItem;
+  }
+});
+
 test('strict restore rejects malformed saved chats without overwriting them', () => {
   storage.set('bad-chat', '{}');
   const store = createChatThreadStore('bad-chat');

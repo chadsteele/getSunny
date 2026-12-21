@@ -6,7 +6,7 @@ The voice conversation loop in [`VoiceAgent.svelte`](./src/components/VoiceAgent
 
 Choose **Settings → Speech recognition** to use Deepgram Nova-3, OpenAI GPT-4o mini Transcribe, or browser speech recognition. Browser recognition is the default when supported; otherwise Deepgram is the default. The selection is saved in this browser and applies the next time listening starts. Remote transcription requires MediaRecorder; browser recognition depends on browser support, may request its own microphone access, and may send audio to the browser provider rather than processing it locally. Unsupported browser recognition reports an error; choose another option to continue. [`stt.ts`](./src/lib/stt.ts) selects and manages the capture and transcription approach.
 
-Choose **Settings → Speech synthesis** for OpenAI GPT-4o mini TTS (the default), Deepgram Aura-2 Thalia, or browser speech synthesis. The selection is saved in this browser and applies to newly queued sentences. Browser speech depends on the browser and its available voices, and may use a remote service; unsupported browsers report an error. Browser speech is not included in the audio visualizer or audio cache. [`tts.ts`](./src/lib/tts.ts) selects the synthesis approach. Remote audio is prefetched independently of ordered playback and cached separately for each provider. The current OpenAI TTS model is deprecated and scheduled for shutdown on January 6, 2027; OpenAI's replacement requires a Realtime API migration.
+Choose **Settings → Speech synthesis** for OpenAI GPT-4o mini TTS (the default), Deepgram Aura-2 Thalia, or browser speech synthesis. The selection is saved in this browser and applies to newly queued sentences. Browser speech depends on the browser and its available voices, and may use a remote service; unsupported browsers report an error. Browser speech uses a simulated visualizer pulse and is not included in the audio cache. [`tts.ts`](./src/lib/tts.ts) selects the synthesis approach. Remote audio is prefetched independently of ordered playback and cached separately for each provider. The current OpenAI TTS model is deprecated and scheduled for shutdown on January 6, 2027; OpenAI's replacement requires a Realtime API migration.
 
 The current session's `intro` is the spoken opening, and its prompt and instruction fields supply the conversation system prompt sent with Venice requests. The first outline entry is selected initially.
 
@@ -40,6 +40,12 @@ field or other metadata; only `text` is displayed and spoken. Metadata is logged
 automatically trigger actions. Requests, raw responses, and parsed responses are logged in the
 browser console and Sunny's log viewer, including conversation and session details; avoid sharing
 these logs unless you intend to disclose their contents.
+
+Sunny buffers each streamed response to check its bubbles before display and playback, and retries
+short responses once. When a saved assistant bubble contains fewer than three words, Sunny
+regenerates from that point using the last report preceding the bubble and subsequent chat. After
+a successful replacement, later messages
+are hidden and affected reports are removed. If generation fails, later messages remain visible.
 
 When reopening a saved chat, Sunny speaks a brief welcome-back greeting without adding it to the conversation. Incomplete sessions reopened at least one hour after the last non-empty transcription receive a longer greeting. If the browser blocks autoplay, the chat asks for a tap to play the audio. Speech usage is included in the session's usage records.
 

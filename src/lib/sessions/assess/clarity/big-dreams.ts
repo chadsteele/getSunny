@@ -16,14 +16,16 @@ export default {
   
  Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not.  
  
- What is your big dream or perhaps your big complaint about the world?`,
+ What is your big dream?`,
 
   objectives:
     base.objectives +
     `
-    First ask them about their biggest complaint about the world and what it would be like if that issue wasn't real.
+    Start by asking about their big dream. If they share a dream, explore and develop that dream without asking them for a complaint about the world.
+    Ask about their biggest complaint about the world only if they struggle to identify a dream or say they do not want to dream. If they share a complaint, ask what it would be like if that issue were not real and help them shape that into a big dream.
 
-    Then ask them to  create a big dream.  A project that will last beyond their own lifetime.  
+    Help them create a big dream: a project that will last beyond their own lifetime.
+    And require skills and resources they do not currently possess.
 
 Get:
 3+ Measurable Objectives

@@ -42,12 +42,57 @@ test('streams with different field order and rejects malformed or inconsistent r
   assert.equal(stream.append('{"ask":"Go?","metadata":{"text":"Not spoken"},"text":"Go?'), 'Go?');
   assert.equal(stream.append('"}'), '');
   assert.equal(stream.finish().remaining, '');
-  for (const raw of ['not JSON', '{"text":""}', '{"text":"hi","ask":5}', '{"text":"hi"']) {
+  for (const raw of ['not JSON', '{"text":""}', '{"text":"hi"']) {
     assert.throws(() => json.parseSpokenJson(raw), /language model response/i);
   }
+  assert.equal(json.parseSpokenJson('{"text":"usable reply","ask":5}').text, 'usable reply');
   const duplicate = json.createSpokenJsonStream();
   duplicate.append('{"text":"first","text":"second"}');
   assert.throws(() => duplicate.finish(), /does not match/);
+});
+
+test('counts spoken words and ignores punctuation-only output', () => {
+  assert.equal(json.spokenWordCount('...'), 0);
+  assert.equal(json.spokenWordCount('I can’t continue.'), 3);
+  assert.equal(json.spokenWordCount('One two'), 2);
+  assert.equal(json.firstShortSpokenBubble(''), 0);
+  assert.equal(json.firstShortSpokenBubble('This is a complete sentence.\n\n...'), 1);
+  assert.equal(
+    json.firstShortSpokenBubble('This is a complete sentence.\n\nAnd another complete sentence.'),
+    -1,
+  );
+});
+
+test('retries one short spoken response and stops after the second short response', async () => {
+  let attempts = 0;
+  const result = await json.retryShortSpokenResponse(async () => {
+    attempts += 1;
+    return { text: attempts === 1 ? '...' : 'This reply is complete.' };
+  }, 'Test response');
+  assert.equal(attempts, 2);
+  assert.equal(result.text, 'This reply is complete.');
+
+  attempts = 0;
+  await assert.rejects(
+    json.retryShortSpokenResponse(async () => {
+      attempts += 1;
+      return { text: '...' };
+    }, 'Test response'),
+    /shorter than three words after one retry/,
+  );
+  assert.equal(attempts, 2);
+});
+
+test('retries a response whose later bubble is too short', async () => {
+  let attempts = 0;
+  const result = await json.retryShortSpokenResponse(
+    async () => ({
+      text: ++attempts === 1 ? 'A valid earlier bubble.\n\n...' : 'This is a complete reply.',
+    }),
+    'Test response',
+  );
+  assert.equal(attempts, 2);
+  assert.equal(result.text, 'This is a complete reply.');
 });
 
 test('logs JSON request and raw streamed response', async () => {

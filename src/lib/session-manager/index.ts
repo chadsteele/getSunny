@@ -9,7 +9,9 @@ export { availableSessionPaths, selectSession } from './select-session';
 export {
   completedSessionEnds,
   latestSessionReport,
+  latestSessionReportBefore,
   priorSessionReport,
+  removeSessionReportsFrom,
   saveSessionReport,
 } from './reports';
 export type { SavedSessionReport, SessionReportEntry } from './reports';

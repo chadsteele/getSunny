@@ -14,7 +14,7 @@
     onSpeakingEnd?: () => void;
     onPlaybackBlocked?: () => void;
     onPlaybackStarted?: () => void;
-    onVisualizerStart: (audio: HTMLAudioElement) => void;
+    onVisualizerStart: (audio: HTMLAudioElement | AudioNode | null) => void;
     onVisualizerStop: () => void;
     onToggle: () => void;
     onError?: (error: unknown) => void;
@@ -279,11 +279,13 @@
       onSpeakingSentence?.(text, keepBottom);
       browserSpeaking = true;
       onPlaybackStarted?.();
+      onVisualizerStart(null);
       try {
         await playBrowserSpeech(result.browserText, job.controller.signal);
       } finally {
         browserSpeaking = false;
         onSpeakingEnd?.();
+        onVisualizerStop();
       }
       return;
     }
@@ -339,7 +341,7 @@
     sourceNode.buffer = audioBuffer;
     sourceNode.connect(audioContext.destination);
     
-    onVisualizerStart(new Audio()); // Fake audio element for visualizer
+    onVisualizerStart(sourceNode);
     
     try {
       sourceNode.start(0);

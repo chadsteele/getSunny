@@ -142,6 +142,45 @@ export function latestSessionReport(path: string): SessionReportEntry | undefine
   );
 }
 
+function reportPrecedes(report: SessionReportEntry, cutoff: number): boolean {
+  const last = report.report.lastTimestamp;
+  return (
+    Number.isFinite(cutoff) &&
+    Date.parse(report.generatedAt) < cutoff &&
+    last !== null &&
+    Date.parse(last) < cutoff
+  );
+}
+
+export function latestSessionReportBefore(
+  path: string,
+  timestamp: string | undefined,
+): SessionReportEntry | undefined {
+  if (!outline.some((session) => session.path === path)) {
+    throw new Error('The current session is not in the outline.');
+  }
+  const cutoff = timestamp === undefined ? NaN : Date.parse(timestamp);
+  return readReports()
+    .filter((entry) => entry.path === path && reportPrecedes(entry, cutoff))
+    .reduce<SessionReportEntry | undefined>(
+      (latest, entry) =>
+        !latest || Date.parse(entry.generatedAt) >= Date.parse(latest.generatedAt) ? entry : latest,
+      undefined,
+    );
+}
+
+export function removeSessionReportsFrom(path: string, timestamp: string | undefined): void {
+  if (!outline.some((session) => session.path === path)) {
+    throw new Error('The current session is not in the outline.');
+  }
+  const cutoff = timestamp === undefined ? NaN : Date.parse(timestamp);
+  const reports = readReports();
+  const kept = reports.filter((entry) => entry.path !== path || reportPrecedes(entry, cutoff));
+  if (kept.length === reports.length) return;
+  localStorage.setItem(reportsKey, JSON.stringify(kept));
+  scheduleAnonymousSync();
+}
+
 export function hasRatedReportSince(path: string, timestamp: string): boolean {
   if (!outline.some((session) => session.path === path)) {
     throw new Error('The current session is not in the outline.');

@@ -69,6 +69,43 @@ test('returns the latest report for the current session', () => {
   assert.equal(manager.latestSessionReport(path).report.summary, 'latest');
 });
 
+test('keeps only safe reports from before a repaired reply', () => {
+  memory.clear();
+  const path = outline[0].path;
+  const other = outline[1].path;
+  const dated = (summary, timestamp) => report(summary, timestamp);
+  memory.set(
+    'sunny-session-reports',
+    JSON.stringify([
+      {
+        path,
+        generatedAt: '2024-01-01T10:01:00Z',
+        report: dated('before', '2024-01-01T10:00:00Z'),
+      },
+      { path, generatedAt: '2024-01-01T10:05:00Z', report: dated('after', '2024-01-01T10:04:00Z') },
+      {
+        path: other,
+        generatedAt: '2024-01-01T10:05:00Z',
+        report: dated('other', '2024-01-01T10:04:00Z'),
+      },
+    ]),
+  );
+  assert.equal(
+    manager.latestSessionReportBefore(path, '2024-01-01T10:03:00Z').report.summary,
+    'before',
+  );
+  manager.removeSessionReportsFrom(path, '2024-01-01T10:03:00Z');
+  assert.deepEqual(
+    JSON.parse(memory.get('sunny-session-reports')).map((entry) => entry.report.summary),
+    ['before', 'other'],
+  );
+  manager.removeSessionReportsFrom(path, undefined);
+  assert.deepEqual(
+    JSON.parse(memory.get('sunny-session-reports')).map((entry) => entry.report.summary),
+    ['other'],
+  );
+});
+
 test('falls back to the most recently active reported session, excluding the current session', () => {
   memory.clear();
   manager.saveSessionReport(outline[0].path, report('recent', '2025-03-01T00:00:00Z'));

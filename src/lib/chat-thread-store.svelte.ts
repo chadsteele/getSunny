@@ -134,6 +134,23 @@ export function createChatThreadStore(storageKey = DEFAULT_STORAGE_KEY, onPersis
     persist();
   }
 
+  function replaceFrom(messageId: number, content: string, usageGroup?: string) {
+    if (!content.trim()) throw new Error('Replacement chat message cannot be empty.');
+    const target = messages.find((message) => message.id === messageId && !message.deleted);
+    if (!target || target.role !== 'assistant') throw new Error('Cannot replace a missing reply.');
+    const updated = messages.map((message) =>
+      message.id === messageId
+        ? { ...message, content: content.trim(), ...(usageGroup ? { usageGroup } : {}) }
+        : message.id > messageId
+          ? { ...message, deleted: true }
+          : message,
+    );
+    if (typeof localStorage === 'undefined') throw new Error('Browser storage is unavailable.');
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+    messages = updated;
+    onPersist?.();
+  }
+
   return {
     get messages() {
       return messages.filter((message) => !message.deleted);
@@ -163,5 +180,6 @@ export function createChatThreadStore(storageKey = DEFAULT_STORAGE_KEY, onPersis
     deleteBubble,
     clear,
     removeMessagesBefore,
+    replaceFrom,
   };
 }
