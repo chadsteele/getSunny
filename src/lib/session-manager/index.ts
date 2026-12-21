@@ -1,9 +1,17 @@
 import { createChatThreadStore } from '../chat-thread-store.svelte';
 import type { BabyStep } from '../sessions/types';
-import { chatStorageKey, clearRestartRequest, shouldRestartSession } from './session-storage';
-import { hasRatedReportSince } from './reports';
+import {
+  chatStorageKey,
+  clearRestartRequest,
+  currentSession,
+  selectSessionForChat,
+  shouldRestartSession,
+} from './session-storage';
+import { completedSessionEnds, hasRatedReportSince } from './reports';
+import { earliestIncompletePriorSession, nextSessionIfReady } from './select-session';
 import type { ChatMessage } from '../chat-thread-store.svelte';
 import { scheduleAnonymousSync } from '../anonymous-sync';
+import outline from '../sessions/outline';
 
 export { availableSessionPaths, selectSession } from './select-session';
 export {
@@ -46,6 +54,24 @@ export function groupSessions(outline: readonly BabyStep[]): SessionGroup[] {
     phase.sessions.push(session);
     return result;
   }, []);
+}
+
+export function advanceCurrentSessionIfReady(
+  now: Date,
+  expectedCurrentPath?: string,
+): { session: BabyStep; blockedBy?: BabyStep } | undefined {
+  const current = currentSession();
+  if (expectedCurrentPath !== undefined && current.path !== expectedCurrentPath) return undefined;
+  const completed = completedSessionEnds(now);
+  const blocker = earliestIncompletePriorSession(outline, current.path, completed);
+  if (blocker) {
+    selectSessionForChat(blocker, false);
+    return { session: blocker, blockedBy: blocker };
+  }
+  const next = nextSessionIfReady(outline, current.path, completed, now);
+  if (!next) return undefined;
+  selectSessionForChat(next, false);
+  return { session: next };
 }
 
 export function createSessionChat(path: string) {

@@ -16,6 +16,7 @@
   } from '../lib/session-report';
   import type { BabyStep } from '../lib/sessions/types';
   import {
+    advanceCurrentSessionIfReady,
     createSessionChat,
     latestSessionReport,
     latestSessionReportBefore,
@@ -25,7 +26,13 @@
     sessionPrompts,
     welcomeBackGreeting,
   } from '../lib/session-manager';
-  import { contextInstruction, openingPrompt, sessionContext } from '../lib/session-context';
+  import {
+    contextInstruction,
+    messagesSinceReport,
+    openingPrompt,
+    reportContext,
+    sessionContext,
+  } from '../lib/session-context';
   import { startAnonymousSync } from '../lib/anonymous-sync';
   import { logger as console } from '../lib/logger';
   import { readChatStream, requestChatStream, type ChatRequest } from '../lib/chat-stream';
@@ -39,12 +46,24 @@
   import { transcribe, type SttCapture, type SttSetting } from '../lib/stt';
   import type { TtsSetting } from '../lib/tts';
 
-  let { showingLogs, session, sttSetting, ttsSetting, settingsError }: {
+  let {
+    showingLogs,
+    session,
+    sttSetting,
+    ttsSetting,
+    settingsError,
+    sessionNotice = '',
+    onSessionProgress,
+  }: {
     showingLogs: boolean;
     session: BabyStep;
     sttSetting: SttSetting;
     ttsSetting: TtsSetting;
     settingsError: string;
+    sessionNotice?: string;
+    onSessionProgress?: (
+      progress: ReturnType<typeof advanceCurrentSessionIfReady>,
+    ) => void;
   } = $props();
   type Status = 'loading' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'error';
   const sessionChat = createSessionChat(untrack(() => session.path));
@@ -116,35 +135,13 @@
       }));
   }
 
-  function reportContext(latest: ReturnType<typeof latestSessionReport>) {
-    return latest
-      ? `\n\nLatest session report (use only as background context):\n${JSON.stringify({
-          name: latest.report.name,
-          summary: latest.report.summary,
-          major_insights: latest.report.major_insights,
-          remaining_topics: latest.report.remaining_topics,
-          rank: latest.report.rank,
-          comments: latest.report.comments,
-          reportData: latest.report.reportData,
-        })}`
-      : '';
-  }
-
   function refreshPromptReportContext() {
     promptReportContext = reportContext(latestSessionReport(session.path));
   }
 
   function compactConversationHistory() {
     const latest = latestSessionReport(session.path);
-    if (!latest) return history();
-    const generatedAt = Date.parse(latest.generatedAt);
-    if (!Number.isFinite(generatedAt)) return history();
-    return history(
-      conversationMessages().filter(
-        ({ timestamp }) =>
-          timestamp !== undefined && Date.parse(timestamp) > generatedAt,
-      ),
-    );
+    return history(messagesSinceReport(conversationMessages(), latest));
   }
 
   export async function generateReport(): Promise<boolean> {
@@ -165,19 +162,12 @@
     console.log('[Sunny] Generating session report...');
     try {
       const latest = latestSessionReport(session.path);
-      const generatedAt = latest ? Date.parse(latest.generatedAt) : NaN;
-      const recentMessages =
-        Number.isFinite(generatedAt)
-          ? messages.filter(
-              ({ timestamp }) =>
-                timestamp !== undefined &&
-                Date.parse(timestamp) > generatedAt,
-            )
-          : messages;
+      const recentMessages = messagesSinceReport(messages, latest);
       const context = sessionContext(session, undefined);
-      const latestReportContext = latest
-        ? `\n\nLatest report for this session (use only as context and update it with the newer conversation):\n${JSON.stringify(latest.report)}`
-        : '';
+      const latestReportContext = reportContext(
+        latest,
+        'use only as context and update it with the newer conversation',
+      );
       const timestamps = reportTimestamps(messages);
       const group = crypto.randomUUID();
       const usageId = startUsage('llm', group);
@@ -208,6 +198,14 @@
         usage,
       };
       saveSessionReport(session.path, report);
+      try {
+        const progress = advanceCurrentSessionIfReady(new Date(), session.path);
+        onSessionProgress?.(progress);
+      } catch (error) {
+        console.error('[Sunny] The report was saved but session progress could not be updated:', error);
+        conversationGuidance =
+          'Your report was saved, but Sunny could not update the current session. Please reload.';
+      }
       turnsSinceReport = 0;
       refreshPromptReportContext();
       console.log('[Sunny] Session report:\n' + JSON.stringify(report, null, 2));
@@ -671,13 +669,7 @@
     const bubbles = splitResponseIntoBubbles(message.content);
     const prefix = bubbles.slice(0, firstShortSpokenBubble(message.content)).join('\n\n');
     const latest = latestSessionReportBefore(session.path, message.timestamp);
-    const generatedAt = latest ? Date.parse(latest.generatedAt) : NaN;
-    const earlier = messages
-      .slice(0, index)
-      .filter(
-        ({ timestamp }) =>
-          !latest || (timestamp !== undefined && Date.parse(timestamp) > generatedAt),
-      );
+    const earlier = messagesSinceReport(messages.slice(0, index), latest);
     const priorHistory = history(earlier);
     if (prefix) {
       priorHistory.push({ role: 'model', parts: [{ text: JSON.stringify({ text: prefix }) }] });
@@ -761,10 +753,8 @@
         throw error;
       }
       refreshPromptReportContext();
-      turnsSinceReport = conversationMessages().filter(
-        ({ role, timestamp }) =>
-          role === 'user' &&
-          (!latest || (timestamp !== undefined && Date.parse(timestamp) > generatedAt)),
+      turnsSinceReport = messagesSinceReport(conversationMessages(), latest).filter(
+        ({ role }) => role === 'user',
       ).length;
       conversationGuidance = 'The incomplete reply was replaced. Later messages were removed.';
       await speaker.speak(replacement, group);
@@ -777,12 +767,8 @@
   async function loadPrompt(playIntro: boolean) {
     refreshPromptReportContext();
     const latest = latestSessionReport(session.path);
-    const generatedAt = latest ? Date.parse(latest.generatedAt) : NaN;
-    const currentTurns = conversationMessages().filter(
-      ({ role, timestamp }) =>
-        role === 'user' &&
-        (!Number.isFinite(generatedAt) ||
-          (timestamp !== undefined && Date.parse(timestamp) > generatedAt)),
+    const currentTurns = messagesSinceReport(conversationMessages(), latest).filter(
+      ({ role }) => role === 'user',
     ).length;
     turnsSinceReport = currentTurns;
     const { opening, prompt } = sessionPrompts(session);
@@ -929,7 +915,17 @@
         usageEntries={chatThread.usageEntries}
         {showUsage}
         {syncError}
-        guidance={conversationGuidance || settingsError || playbackGuidance || microphoneGuidance}
+        guidance={
+          [
+            sessionNotice,
+            conversationGuidance,
+            settingsError,
+            playbackGuidance,
+            microphoneGuidance,
+          ]
+            .filter(Boolean)
+            .join(' ')
+        }
         {liveTranscript}
         {speakingSentence}
         {reviewMessageId}

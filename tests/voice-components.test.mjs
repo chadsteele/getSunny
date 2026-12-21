@@ -103,3 +103,14 @@ test('progress indicator renders status and the thinking progress bar only when 
   assert.doesNotMatch(hidden, /role="progressbar"/);
   assert.match(hidden, />Working</);
 });
+
+test('session progression notices are visible in the chat thread', () => {
+  const { body } = render(VoiceAgent, {
+    props: {
+      session: outline[0],
+      showingLogs: false,
+      sessionNotice: 'The next session is blocked because Big Dreams is incomplete.',
+    },
+  });
+  assert.match(body, /The next session is blocked because Big Dreams is incomplete\./);
+});

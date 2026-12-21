@@ -126,8 +126,9 @@
   <main class="sessions-main">
     <p>Choose an available session. Previously started sessions can be continued or restarted.</p>
     <p>
-      After rating a completed session, use Report in the menu to save it. The next session unlocks
-      18 hours after the session ends.
+      After rating a completed session, use Report in the menu to save it. Once all prior sessions
+      are complete, Sunny selects the next session after the 18-hour wait. If a prior session is
+      incomplete, Sunny returns you to it and explains why.
     </p>
     {#if errorMessage}<p class="error" role="alert">{errorMessage}</p>{/if}
     {#if loading}

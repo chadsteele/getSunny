@@ -3,7 +3,11 @@
   import Layout from '../components/Layout.svelte';
   import Header from '../components/Header.svelte';
   import VoiceAgent from '../components/VoiceAgent.svelte';
-  import { currentSession, selectSessionForChat } from '../lib/session-manager';
+  import {
+    advanceCurrentSessionIfReady,
+    currentSession,
+    selectSessionForChat,
+  } from '../lib/session-manager';
   import { getInitialUid } from '../lib/initial-uid';
   import outline from '../lib/sessions/outline';
   import type { BabyStep } from '../lib/sessions/types';
@@ -13,12 +17,37 @@
 
   let showingLogs = $state(false);
   let session = $state<BabyStep | null>(null);
+  let sessionNotice = $state('');
   let loadError = $state('');
   let voiceAgent = $state<VoiceAgent>();
   let sttSetting = $state<SttSetting>(defaultSttSetting());
   let ttsSetting = $state<TtsSetting>(defaultTtsSetting);
   let settingsError = $state('');
   let ttsSettingsError = $state('');
+
+  function applySessionProgress(
+    progress: ReturnType<typeof advanceCurrentSessionIfReady>,
+  ) {
+    if (!progress) {
+      sessionNotice = '';
+      return;
+    }
+    session = progress.session;
+    sessionNotice = progress.blockedBy
+      ? `The next session is blocked because ${progress.blockedBy.name} is incomplete. Sunny has selected it as your current session.`
+      : '';
+  }
+
+  function refreshSessionProgress() {
+    try {
+      if (!session) return;
+      const progress = advanceCurrentSessionIfReady(new Date(), session.path);
+      if (progress) applySessionProgress(progress);
+    } catch (error) {
+      console.error('[Sunny] Unable to check session progression:', error);
+      sessionNotice = 'Unable to check session progression. Please reload.';
+    }
+  }
 
   onMount(() => {
     try {
@@ -35,7 +64,9 @@
     }
     try {
       getInitialUid();
+      const progress = advanceCurrentSessionIfReady(new Date());
       session = currentSession();
+      applySessionProgress(progress);
     } catch (error) {
       console.error('[Sunny] Unable to load the current session:', error);
       // Try to recover by starting with the first session
@@ -49,6 +80,12 @@
         loadError = 'Unable to load your session from browser storage.';
       }
     }
+    const progressInterval = window.setInterval(refreshSessionProgress, 60_000);
+    window.addEventListener('focus', refreshSessionProgress);
+    return () => {
+      window.clearInterval(progressInterval);
+      window.removeEventListener('focus', refreshSessionProgress);
+    };
   });
 </script>
 
@@ -91,7 +128,16 @@
       }}
     />
     {#key session.path}
-      <VoiceAgent bind:this={voiceAgent} {showingLogs} {session} {sttSetting} {ttsSetting} settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')} />
+      <VoiceAgent
+        bind:this={voiceAgent}
+        {showingLogs}
+        {session}
+        {sttSetting}
+        {ttsSetting}
+        settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')}
+        {sessionNotice}
+        onSessionProgress={applySessionProgress}
+      />
     {/key}
   {:else if loadError}
     <p role="alert">{loadError}</p>

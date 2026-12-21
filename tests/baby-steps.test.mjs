@@ -9,7 +9,10 @@ let condition;
 let selectSession;
 let availableSessionPaths;
 let sessionContext;
+let messagesSinceReport;
+let reportContext;
 let openingPrompt;
+let nextSessionIfReady;
 
 before(async () => {
   server = await createServer({
@@ -20,10 +23,12 @@ before(async () => {
   steps = (await server.ssrLoadModule('/src/lib/sessions/outline.ts')).default;
   condition = (await server.ssrLoadModule('/src/lib/session-manager/condition.ts'))
     .startsAtLeast18HoursAfterPreviousSession;
-  ({ selectSession, availableSessionPaths } = await server.ssrLoadModule(
+  ({ selectSession, availableSessionPaths, nextSessionIfReady } = await server.ssrLoadModule(
     '/src/lib/session-manager/select-session.ts',
   ));
-  ({ sessionContext, openingPrompt } = await server.ssrLoadModule('/src/lib/session-context.ts'));
+  ({ sessionContext, messagesSinceReport, reportContext, openingPrompt } = await server.ssrLoadModule(
+    '/src/lib/session-context.ts',
+  ));
 });
 
 after(async () => {
@@ -125,6 +130,51 @@ test('opening handles optional session category and previous report data', () =>
   );
 });
 
+test('conversation context keeps only messages after the latest report content', () => {
+  const messages = [
+    { role: 'user', content: 'already reported', timestamp: '2026-01-01T10:00:00Z' },
+    { role: 'user', content: 'after report content', timestamp: '2026-01-01T10:03:00Z' },
+    { role: 'assistant', content: 'during report generation', timestamp: '2026-01-01T10:04:00Z' },
+    { role: 'user', content: 'after report generation', timestamp: '2026-01-01T10:06:00Z' },
+    { role: 'user', content: 'without timestamp' },
+  ];
+  const report = {
+    generatedAt: '2026-01-01T10:05:00Z',
+    report: { lastTimestamp: '2026-01-01T10:02:00Z' },
+  };
+  assert.deepEqual(messagesSinceReport(messages, report), messages.slice(1, 4));
+  assert.deepEqual(
+    messagesSinceReport(messages, {
+      generatedAt: '2026-01-01T10:05:00Z',
+      report: { lastTimestamp: null },
+    }),
+    [messages[3]],
+  );
+  assert.deepEqual(messagesSinceReport(messages, undefined), messages);
+});
+
+test('report context includes only report fields and omits usage metadata', () => {
+  const context = reportContext({
+    generatedAt: '2026-01-01T10:05:00Z',
+    report: {
+      name: 'Sam',
+      summary: 'A goal',
+      major_insights: 'A realization',
+      remaining_topics: null,
+      rank: 4,
+      comments: null,
+      reportData: { dreams: [{ dream: 'A future' }] },
+      firstTimestamp: '2026-01-01T10:00:00Z',
+      lastTimestamp: '2026-01-01T10:04:00Z',
+      usage: { private: 'not prompt context' },
+    },
+  });
+  assert.match(context, /A realization/);
+  assert.match(context, /A future/);
+  assert.doesNotMatch(context, /usage|firstTimestamp|lastTimestamp|not prompt context/);
+  assert.equal(reportContext(undefined), '');
+});
+
 test('sessions inherit the common values for their step and phase', async () => {
   const root = (await server.ssrLoadModule('/src/lib/sessions/base.ts')).default;
   assert.equal(root.condition, condition);
@@ -191,6 +241,39 @@ test('selects sessions in outline order after completion and the waiting period'
   });
   assert.throws(() => selectSession(steps, [{ path: '/unknown', completedAt }], now));
   assert.throws(() => selectSession(steps, [{ path: steps[0].path, completedAt: 'bad' }], now));
+});
+
+test('advances only when the current and all prior sessions are complete and the wait has passed', () => {
+  const completed = new Map([
+    [steps[0].path, '2026-01-01T10:00:00Z'],
+    [steps[1].path, '2026-01-01T10:30:00Z'],
+  ]);
+  assert.equal(
+    nextSessionIfReady(
+      steps,
+      steps[1].path,
+      new Map([[steps[1].path, completed.get(steps[1].path)]]),
+      new Date('2026-01-02T05:00:00Z'),
+    ),
+    undefined,
+  );
+  assert.equal(
+    nextSessionIfReady(steps, steps[1].path, completed, new Date('2026-01-02T04:29:59Z')),
+    undefined,
+  );
+  assert.equal(
+    nextSessionIfReady(steps, steps[1].path, completed, new Date('2026-01-02T04:30:00Z')),
+    steps[2],
+  );
+  assert.equal(
+    nextSessionIfReady(
+      steps,
+      steps.at(-1).path,
+      new Map(steps.map((step) => [step.path, '2026-01-01T10:00:00Z'])),
+      new Date('2026-01-02T10:00:00Z'),
+    ),
+    undefined,
+  );
 });
 
 test('only enables reached sessions and the next session after the 18-hour wait', () => {

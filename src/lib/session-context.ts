@@ -1,6 +1,39 @@
 import type { BabyStep } from './sessions/types';
 import type { SessionReportEntry } from './session-manager/reports';
 
+export function messagesSinceReport<T extends { timestamp?: string }>(
+  messages: readonly T[],
+  report: SessionReportEntry | undefined,
+): T[] {
+  if (!report) return [...messages];
+  const reportTimestamp =
+    report.report.lastTimestamp === null ? NaN : Date.parse(report.report.lastTimestamp);
+  const cutoff = Number.isFinite(reportTimestamp)
+    ? reportTimestamp
+    : Date.parse(report.generatedAt);
+  if (!Number.isFinite(cutoff)) return [...messages];
+  return messages.filter(
+    ({ timestamp }) => timestamp !== undefined && Date.parse(timestamp) > cutoff,
+  );
+}
+
+export function reportContext(
+  latest: SessionReportEntry | undefined,
+  purpose = 'use only as background context',
+): string {
+  return latest
+    ? `\n\nLatest session report (${purpose}):\n${JSON.stringify({
+        name: latest.report.name,
+        summary: latest.report.summary,
+        major_insights: latest.report.major_insights,
+        remaining_topics: latest.report.remaining_topics,
+        rank: latest.report.rank,
+        comments: latest.report.comments,
+        reportData: latest.report.reportData,
+      })}`
+    : '';
+}
+
 export function sessionContext(
   session: BabyStep,
   previous: SessionReportEntry | undefined,

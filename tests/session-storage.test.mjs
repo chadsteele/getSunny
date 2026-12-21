@@ -63,6 +63,62 @@ test('selects and resumes sessions with explicit restart requests', () => {
   assert.equal(currentSession().path, outline[0].path);
 });
 
+test('advances the saved current session after every prior rated report and its wait period', () => {
+  local.clear();
+  tab.clear();
+  const { advanceCurrentSessionIfReady, currentSession, selectSessionForChat } =
+    sessionStorageApi;
+  const completedAt = ['2026-01-01T10:00:00Z', '2026-01-01T10:30:00Z'];
+  const usage = {
+    requests: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    audioSeconds: 0,
+    estimatedCostUsd: 0,
+    unknownCosts: 0,
+    unknownTokenRequests: 0,
+    estimatedTokenRequests: 0,
+    services: [],
+  };
+  const entries = completedAt.map((timestamp, index) => ({
+    path: outline[index].path,
+    generatedAt: '2026-01-01T10:31:00Z',
+    report: {
+      name: null,
+      summary: 'Complete',
+      rank: 4,
+      comments: null,
+      firstTimestamp: timestamp,
+      lastTimestamp: timestamp,
+      usage,
+    },
+  }));
+  local.set(
+    'sunny-session-reports',
+    JSON.stringify([{ ...entries[1], path: outline[3].path }]),
+  );
+  selectSessionForChat(outline[3], false);
+  const blocked = advanceCurrentSessionIfReady(
+    new Date('2026-01-02T04:30:00Z'),
+    outline[3].path,
+  );
+  assert.equal(blocked.blockedBy.path, outline[0].path);
+  assert.equal(currentSession().path, outline[0].path);
+
+  local.set('sunny-session-reports', JSON.stringify(entries));
+  selectSessionForChat(outline[1], false);
+  assert.equal(
+    advanceCurrentSessionIfReady(new Date('2026-01-02T04:29:59Z'), outline[1].path),
+    undefined,
+  );
+  const advanced = advanceCurrentSessionIfReady(
+    new Date('2026-01-02T04:30:00Z'),
+    outline[1].path,
+  );
+  assert.equal(advanced.session.path, outline[2].path);
+  assert.equal(currentSession().path, outline[2].path);
+});
+
 test('rejects invalid stored history and unknown sessions', () => {
   const { currentSession, hasSessionHistory, chatStorageKey, selectSessionForChat } =
     sessionStorageApi;

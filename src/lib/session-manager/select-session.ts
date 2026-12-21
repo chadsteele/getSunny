@@ -8,6 +8,41 @@ export interface SessionProgress {
 export type SessionSelection =
   { kind: 'session'; session: BabyStep; isNew: boolean } | { kind: 'complete' };
 
+export function earliestIncompletePriorSession(
+  outline: readonly BabyStep[],
+  currentPath: string,
+  completedEnds: ReadonlyMap<string, string>,
+): BabyStep | undefined {
+  const currentIndex = outline.findIndex((session) => session.path === currentPath);
+  if (currentIndex < 0) throw new Error('The current session is not in the outline.');
+  return outline.slice(0, currentIndex).find((session) => !completedEnds.has(session.path));
+}
+
+export function nextSessionIfReady(
+  outline: readonly BabyStep[],
+  currentPath: string,
+  completedEnds: ReadonlyMap<string, string>,
+  now: Date,
+): BabyStep | undefined {
+  if (outline.length === 0) throw new Error('The session outline is empty.');
+  if (!Number.isFinite(now.getTime())) throw new RangeError('Invalid session start time.');
+  const currentIndex = outline.findIndex((session) => session.path === currentPath);
+  if (currentIndex < 0) throw new Error('The current session is not in the outline.');
+  if (outline.slice(0, currentIndex + 1).some((session) => !completedEnds.has(session.path))) {
+    return undefined;
+  }
+
+  const next = outline[currentIndex + 1];
+  if (!next) return undefined;
+  const completedAt = completedEnds.get(currentPath);
+  if (completedAt === undefined) return undefined;
+  const previousSessionEnd = new Date(completedAt);
+  if (!Number.isFinite(previousSessionEnd.getTime())) {
+    throw new RangeError('Invalid session completion time.');
+  }
+  return next.condition({ sessionStart: now, previousSessionEnd }) ? next : undefined;
+}
+
 export function availableSessionPaths(
   outline: readonly BabyStep[],
   startedPaths: readonly string[],
