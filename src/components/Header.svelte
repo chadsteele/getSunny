@@ -4,6 +4,7 @@
   import { cubicOut } from 'svelte/easing';
   import type { BabyStep } from '../lib/sessions/types';
   import { hasSsoSession } from '../lib/sso-session';
+  import { connectDashboard, masterMoneyUrl } from '../lib/dashboard-link';
   import { isSttSetting, sttOptions, type SttSetting } from '../lib/stt';
   import { isTtsSetting, ttsOptions, type TtsSetting } from '../lib/tts';
 
@@ -35,6 +36,10 @@
   let systemResetConfirmOpen = $state(false);
   let signedIn = $state(false);
   let settingsOpen = $state(false);
+  let linkOpen = $state(false);
+  let linking = $state(false);
+  let linked = $state(false);
+  let linkError = $state('');
   let menuButton: HTMLButtonElement;
 
   onMount(() => {
@@ -94,6 +99,19 @@
     window.dispatchEvent(new CustomEvent('sunny-clear-cache'));
     menuOpen = false;
   }
+
+  async function linkDashboard() {
+    linking = true;
+    linkError = '';
+    try {
+      await connectDashboard();
+      linked = true;
+    } catch (error) {
+      linkError = error instanceof Error ? error.message : 'Unable to connect this browser.';
+    } finally {
+      linking = false;
+    }
+  }
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -151,6 +169,12 @@
         </svg>
         Sessions
       </a>
+      <button type="button" class="menu-action" onclick={() => { linkOpen = true; closeMenu(); }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20V10m8 10V4m8 16v-7M2 20h20" />
+        </svg>
+        Connect dashboard
+      </button>
       <button
         type="button"
         class="menu-action"
@@ -229,6 +253,32 @@
     </nav>
   {/if}
 </div>
+
+{#if linkOpen}
+  <div class="modal-backdrop" role="presentation">
+    <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="link-title">
+      <h2 id="link-title">Connect this browser?</h2>
+      <p>
+        Your past and future Sunny sessions and reports on this browser will be visible to the
+        MasterMoney account currently signed in. A browser can be linked to only one account.
+        Sign in to the intended account before connecting.
+      </p>
+      {#if linked}
+        <p role="status">This browser is connected.</p>
+        <a href={new URL('/dashboard', masterMoneyUrl()).toString()} target="_blank" rel="noopener noreferrer">Open dashboard</a>
+      {/if}
+      {#if linkError}<p role="alert">{linkError}</p>{/if}
+      <div class="modal-actions">
+        <button type="button" class="cancel-button" onclick={() => (linkOpen = false)} disabled={linking}>Close</button>
+        {#if !linked}
+          <button type="button" class="confirm-delete-button" onclick={linkDashboard} disabled={linking}>
+            {linking ? 'Connecting...' : 'Connect'}
+          </button>
+        {/if}
+      </div>
+    </div>
+  </div>
+{/if}
 
 {#if settingsOpen}
   <div class="modal-backdrop" role="presentation">

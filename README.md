@@ -114,9 +114,17 @@ Sunny does not provide sign-in, registration, sign-out, or profile functionality
 
 Sunny creates a random InitialUID in local storage on first use. It identifies this browser's storage, not a physical device or a person, and is lost if site data is cleared. It is not a credential and must not be used to authorize access.
 
-Conversation history and reports are saved in browser storage and synchronized to Supabase under the anonymous browser identity, including existing history on first sync. A separate random credential in browser storage authorizes writes; InitialUID alone is not a credential. The browser retries when synchronization fails or connectivity returns, and reports the failure in the chat. The application must remain open for retries. Clearing browser storage loses the identifier and credential; remote recovery is not currently available. A browser without Web Locks cannot safely synchronize and will report an error.
+Conversation history and reports are saved in browser storage and synchronized to Supabase under the anonymous browser identity, including existing history on first sync. Reports are timestamped; an unchanged consecutive report is not added, and unchanged reports are not rewritten during synchronization. A separate random credential in browser storage authorizes writes; InitialUID alone is not a credential. The browser retries when synchronization fails or connectivity returns, and reports the failure in the chat. The application must remain open for retries. Clearing browser storage loses the identifier and credential; remote recovery is not currently available. A browser without Web Locks cannot safely synchronize and will report an error.
 
 Sunny has no local account association or sign-in state. **Delete chat history** marks messages as deleted and hides them from the chat and future prompts, but does not erase them from browser storage or Supabase. Avoid using a shared device if retaining conversation history there is a concern.
+
+To show this browser's session reports on the MasterMoney dashboard, sign in to the intended
+MasterMoney account, then choose **Connect dashboard** in Sunny and confirm. The connection
+verifies possession of this browser's synchronization credential and shares its past and future
+reports with that account. A browser can be linked to only one account. If synchronization has
+not completed, retry after it succeeds. Configure `VITE_MASTERMONEY_URL` for nonproduction
+MasterMoney deployments; MasterMoney must allow this Sunny origin and have its verified-link
+migration applied. Previously created, unverified associations are not used for dashboard access.
 
 The app is mobile-first and becomes a framed phone layout on larger screens.
 

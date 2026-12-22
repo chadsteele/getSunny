@@ -9,7 +9,18 @@ test('uploads legacy and changed conversations with a persistent separate creden
     ['sunny-chat-thread', JSON.stringify([{ id: 0, role: 'user', content: 'legacy' }])],
     [
       'sunny-session-reports',
-      JSON.stringify([{ path: '/first', report: { summary: 'legacy report' } }]),
+      JSON.stringify([
+        {
+          path: '/first',
+          generatedAt: '2026-01-01T10:00:00Z',
+          report: { summary: 'legacy report' },
+        },
+        {
+          path: '/second',
+          generatedAt: '2026-01-02T10:00:00Z',
+          report: { summary: 'another local report' },
+        },
+      ]),
     ],
   ]);
   const previous = {
@@ -36,11 +47,14 @@ test('uploads legacy and changed conversations with a persistent separate creden
   });
   Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto });
   const requests = [];
+  const statuses = [];
+  const originalInfo = console.info;
   const server = await createServer({
     server: { middlewareMode: true, hmr: false },
     appType: 'custom',
   });
   let stopSync;
+  console.info = (...args) => statuses.push(args.join(' '));
   try {
     const sync = await server.ssrLoadModule('/src/lib/anonymous-sync.ts');
     globalThis.fetch = async (_url, options) => {
@@ -56,6 +70,9 @@ test('uploads legacy and changed conversations with a persistent separate creden
     const first = JSON.parse(requests[0].body);
     assert.equal(first.sessions[0].messages[0].content, 'legacy');
     assert.equal(first.reports[0].report.summary, 'legacy report');
+    assert.equal(first.reports.length, 2);
+    assert.equal(first.reports[0].generatedAt, '2026-01-01T10:00:00Z');
+    assert.equal(first.reports[1].report.summary, 'another local report');
     assert.match(requests[0].headers.authorization, /^Bearer [0-9a-f]{64}$/);
     assert.notEqual(requests[0].headers.authorization.slice(7), first.initialUid);
     stopSync();
@@ -64,12 +81,15 @@ test('uploads legacy and changed conversations with a persistent separate creden
     assert.equal(requests.length, 2);
     assert.equal(requests[1].headers.authorization, requests[0].headers.authorization);
     assert.equal(errors.at(-1), '');
+    assert.ok(statuses.includes('[Sunny] Anonymous synchronization started.'));
+    assert.ok(statuses.includes('[Sunny] Anonymous synchronization succeeded (HTTP 200).'));
     values.set('sunny-chat-thread', JSON.stringify([{ id: 0, role: 'user', content: 'changed' }]));
     sync.scheduleAnonymousSync();
     await new Promise((resolve) => setTimeout(resolve, 750));
     assert.equal(JSON.parse(requests[2].body).sessions[0].messages[0].content, 'changed');
   } finally {
     stopSync?.();
+    console.info = originalInfo;
     await server.close();
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete globalThis[key];

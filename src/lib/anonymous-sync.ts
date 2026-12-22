@@ -9,7 +9,7 @@ let active = false;
 let changed = false;
 let onError: (message: string) => void = () => {};
 
-function credential(): string {
+export function browserCredential(): string {
   const saved = localStorage.getItem(credentialKey);
   if (saved !== null) {
     if (!/^[0-9a-f]{64}$/.test(saved)) throw new Error('The saved browser credential is invalid.');
@@ -52,6 +52,7 @@ async function flush() {
   }
 
   running = true;
+  console.info('[Sunny] Anonymous synchronization started.');
   try {
     if (!navigator.locks) throw new Error('This browser does not support safe synchronization.');
     await navigator.locks.request('sunny-anonymous-sync', async () => {
@@ -59,7 +60,7 @@ async function flush() {
       const response = await fetch('/.netlify/functions/sync-anonymous', {
         method: 'POST',
         headers: {
-          authorization: `Bearer ${credential()}`,
+          authorization: `Bearer ${browserCredential()}`,
           'content-type': 'application/json',
         },
         body,
@@ -68,6 +69,7 @@ async function flush() {
         throw new Error(`Conversation synchronization failed (HTTP ${response.status}).`);
       }
       changed = JSON.stringify(snapshot()) !== body;
+      console.info(`[Sunny] Anonymous synchronization succeeded (HTTP ${response.status}).`);
     });
     onError('');
   } catch (error) {

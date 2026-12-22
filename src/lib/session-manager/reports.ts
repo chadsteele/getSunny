@@ -54,6 +54,49 @@ function isUsageSummary(value: unknown): value is SavedSessionReport['usage'] {
   );
 }
 
+function reportFields(report: object) {
+  return parseSessionReport(
+    JSON.stringify({
+      name: Reflect.get(report, 'name'),
+      phonetic_name: 'phonetic_name' in report ? Reflect.get(report, 'phonetic_name') : null,
+      summary: Reflect.get(report, 'summary'),
+      major_insights: 'major_insights' in report ? Reflect.get(report, 'major_insights') : null,
+      remaining_topics:
+        'remaining_topics' in report ? Reflect.get(report, 'remaining_topics') : null,
+      rank: Reflect.get(report, 'rank'),
+      comments: Reflect.get(report, 'comments'),
+      ...('reportData' in report ? { reportData: Reflect.get(report, 'reportData') } : {}),
+    }),
+  );
+}
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => (item === undefined ? 'null' : stableJson(item))).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    return `{${Object.entries(value)
+      .filter(([, item]) => item !== undefined)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, item]) => `${JSON.stringify(key)}:${stableJson(item)}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+function normalizeReport(report: SavedSessionReport): SavedSessionReport {
+  return {
+    ...reportFields(report),
+    firstTimestamp: report.firstTimestamp,
+    lastTimestamp: report.lastTimestamp,
+    usage: report.usage,
+    ...reportTotals(
+      { firstTimestamp: report.firstTimestamp, lastTimestamp: report.lastTimestamp },
+      report.usage,
+    ),
+  };
+}
+
 function readReports(): SessionReportEntry[] {
   const stored = localStorage.getItem(reportsKey);
   if (stored === null) return [];
@@ -89,18 +132,7 @@ function readReports(): SessionReportEntry[] {
     ) {
       throw new Error('Saved session report is invalid.');
     }
-    const fields = parseSessionReport(
-      JSON.stringify({
-        name: report.name,
-        phonetic_name: 'phonetic_name' in report ? report.phonetic_name : null,
-        summary: report.summary,
-        major_insights: 'major_insights' in report ? report.major_insights : null,
-        remaining_topics: 'remaining_topics' in report ? report.remaining_topics : null,
-        rank: report.rank,
-        comments: report.comments,
-        ...('reportData' in report ? { reportData: report.reportData } : {}),
-      }),
-    );
+    const fields = reportFields(report);
     return {
       path: entry.path,
       generatedAt: entry.generatedAt,
@@ -123,6 +155,16 @@ export function saveSessionReport(path: string, report: SavedSessionReport): voi
     throw new Error('The report session is not in the outline.');
   }
   const reports = readReports();
+  const latest = reports
+    .filter((entry) => entry.path === path)
+    .reduce<SessionReportEntry | undefined>(
+      (current, entry) =>
+        !current || Date.parse(entry.generatedAt) >= Date.parse(current.generatedAt)
+          ? entry
+          : current,
+      undefined,
+    );
+  if (latest && stableJson(latest.report) === stableJson(normalizeReport(report))) return;
   reports.push({ path, generatedAt: new Date().toISOString(), report });
   localStorage.setItem(reportsKey, JSON.stringify(reports));
   scheduleAnonymousSync();

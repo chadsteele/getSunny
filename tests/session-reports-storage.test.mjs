@@ -69,6 +69,23 @@ test('returns the latest report for the current session', () => {
   assert.equal(manager.latestSessionReport(path).report.summary, 'latest');
 });
 
+test('does not save an unchanged report but preserves changed report history', () => {
+  memory.clear();
+  const path = outline[0].path;
+  const original = report('unchanged', '2024-01-01T00:00:00Z');
+  manager.saveSessionReport(path, original);
+  const stored = memory.get('sunny-session-reports');
+
+  manager.saveSessionReport(path, { ...original });
+  assert.equal(memory.get('sunny-session-reports'), stored);
+
+  manager.saveSessionReport(path, { ...original, summary: 'changed' });
+  const reports = JSON.parse(memory.get('sunny-session-reports'));
+  assert.equal(reports.length, 2);
+  assert.equal(reports[1].report.summary, 'changed');
+  assert.ok(Number.isFinite(Date.parse(reports[1].generatedAt)));
+});
+
 test('Peace sessions follow Clarity and their structured reports survive storage', async () => {
   memory.clear();
   const { reportSystemPromptForSession, mergeSessionReportData } = await server.ssrLoadModule(
@@ -217,7 +234,7 @@ test('uses the earliest valid rated report end as completion evidence', () => {
   assert.throws(() => manager.completedSessionEnds(new Date('bad')), /Invalid current time/);
 });
 
-test('derives totals for older saved reports and preserves newly saved totals', () => {
+test('derives totals for older saved reports without duplicating them', () => {
   memory.clear();
   const old = report('legacy', '2024-01-01T00:05:00Z');
   old.firstTimestamp = '2024-01-01T00:00:00Z';
@@ -239,10 +256,9 @@ test('derives totals for older saved reports and preserves newly saved totals', 
   assert.equal(retrieved.totalTokens, 40);
   assert.equal(retrieved.totalEstimatedCostUsd, 0.02);
   manager.saveSessionReport(outline[0].path, retrieved);
-  const stored = JSON.parse(memory.get('sunny-session-reports'))[1].report;
-  assert.equal(stored.totalTimeSeconds, 300);
-  assert.equal(stored.totalTokens, 40);
-  assert.equal(stored.totalEstimatedCostUsd, 0.02);
+  const stored = JSON.parse(memory.get('sunny-session-reports'));
+  assert.equal(stored.length, 1);
+  assert.equal(manager.priorSessionReport(outline[1].path).report.totalTimeSeconds, 300);
 });
 
 test('welcomes back incomplete sessions after one hour since the latest non-empty transcription', () => {
