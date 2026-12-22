@@ -119,6 +119,78 @@ test('advances the saved current session after every prior rated report and its 
   assert.equal(currentSession().path, outline[2].path);
 });
 
+test('loopback hosts keep a selected later session despite incomplete earlier sessions', () => {
+  const { advanceCurrentSessionIfReady, currentSession, selectSessionForChat, saveSessionReport } =
+    sessionStorageApi;
+  const oldWindow = globalThis.window;
+  try {
+    for (const host of ['localhost', 'LOCALHOST', '127.0.0.1', '[::1]']) {
+      local.clear();
+      tab.clear();
+      globalThis.window = { location: { hostname: host } };
+      const selected = outline.at(-1);
+      selectSessionForChat(selected, false);
+      assert.equal(advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z')), undefined);
+      saveSessionReport(selected.path, {
+        name: null,
+        summary: 'A completed session',
+        rank: 4,
+        comments: null,
+        firstTimestamp: '2026-01-01T10:00:00Z',
+        lastTimestamp: '2026-01-01T10:30:00Z',
+        usage: {
+          requests: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          audioSeconds: 0,
+          estimatedCostUsd: 0,
+          unknownCosts: 0,
+          unknownTokenRequests: 0,
+          estimatedTokenRequests: 0,
+          services: [],
+        },
+        totalTimeSeconds: 1800,
+        totalTokens: 0,
+        totalEstimatedCostUsd: 0,
+      });
+      assert.equal(
+        advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z'), selected.path),
+        undefined,
+      );
+      assert.equal(currentSession().path, selected.path);
+    }
+
+    globalThis.window = { location: { hostname: 'localhost.example' } };
+    const progress = advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z'));
+    assert.equal(progress.blockedBy.path, outline[0].path);
+    assert.equal(currentSession().path, outline[0].path);
+
+    const savedReport = JSON.parse(local.get('sunny-session-reports'))[0].report;
+    local.set(
+      'sunny-session-reports',
+      JSON.stringify(
+        outline.slice(0, 2).map(({ path }) => ({
+          path,
+          generatedAt: '2026-01-01T10:31:00Z',
+          report: savedReport,
+        })),
+      ),
+    );
+    globalThis.window = { location: { hostname: 'localhost' } };
+    selectSessionForChat(outline[1], false);
+    assert.equal(
+      advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z'), outline[1].path),
+      undefined,
+    );
+    assert.equal(currentSession().path, outline[1].path);
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+    local.clear();
+    tab.clear();
+  }
+});
+
 test('rejects invalid stored history and unknown sessions', () => {
   const { currentSession, hasSessionHistory, chatStorageKey, selectSessionForChat } =
     sessionStorageApi;
@@ -137,6 +209,19 @@ test('groups sessions in outline order', () => {
     ['Assess', 'Create', 'Execution'],
   );
   assert.deepEqual(grouped[0].phases[0].sessions, outline.slice(0, 5));
+});
+
+test('shared session prompts use each session’s objectives and report phonetic names consistently', () => {
+  for (const phase of ['Clarity', 'Peace']) {
+    const session = outline.find((item) => item.phase === phase);
+    const { prompt } = sessionStorageApi.sessionPrompts(session);
+    assert.ok(prompt.includes(session.objectives));
+    assert.match(prompt, /current session objectives are complete/);
+    assert.doesNotMatch(prompt, /all five objectives/);
+    assert.match(prompt, /name and phonetic_name fields/);
+    assert.match(prompt, /each spoken paragraph must contain at least three words/i);
+    assert.match(prompt, /For questions about the process or cost, follow the specific rules/);
+  }
 });
 
 test('initializes chats for continue and restart while retaining deleted history', () => {

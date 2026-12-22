@@ -9,6 +9,7 @@
     currentSession,
     groupSessions,
     hasSessionHistory,
+    isLocalSessionHost,
     selectSessionForChat,
   } from '../../lib/session-manager';
   import type { BabyStep } from '../../lib/sessions/types';
@@ -21,6 +22,7 @@
   let errorMessage = $state('');
   let storageError = $state(false);
   let loading = $state(true);
+  let localSessionHost = $state(false);
   let continueButton = $state<HTMLButtonElement>();
 
   function isEnabled(session: BabyStep) {
@@ -77,6 +79,7 @@
   }
 
   onMount(() => {
+    localSessionHost = isLocalSessionHost(window.location.hostname);
     updateSessions();
     const timer = setInterval(updateSessions, 60_000);
     window.addEventListener('storage', updateSessions);
@@ -125,11 +128,15 @@
   </header>
   <main class="sessions-main">
     <p>Choose an available session. Previously started sessions can be continued or restarted.</p>
-    <p>
-      After rating a completed session, use Report in the menu to save it. Once all prior sessions
-      are complete, Sunny selects the next session after the 18-hour wait. If a prior session is
-      incomplete, Sunny returns you to it and explains why.
-    </p>
+    {#if localSessionHost}
+      <p>All sessions are available on localhost. Choose a session manually to switch.</p>
+    {:else}
+      <p>
+        After rating a completed session, use Report in the menu to save it. Once all prior sessions
+        are complete, Sunny selects the next session after the 18-hour wait. If a prior session is
+        incomplete, Sunny returns you to it and explains why.
+      </p>
+    {/if}
     {#if errorMessage}<p class="error" role="alert">{errorMessage}</p>{/if}
     {#if loading}
       <p>Loading sessions...</p>

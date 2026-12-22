@@ -8,6 +8,10 @@ export interface SessionProgress {
 export type SessionSelection =
   { kind: 'session'; session: BabyStep; isNew: boolean } | { kind: 'complete' };
 
+export function isLocalSessionHost(hostname: string): boolean {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(hostname.toLowerCase());
+}
+
 export function earliestIncompletePriorSession(
   outline: readonly BabyStep[],
   currentPath: string,
@@ -55,7 +59,7 @@ export function availableSessionPaths(
   if (!Number.isFinite(now.getTime())) throw new RangeError('Invalid session start time.');
   const selectedIndex = outline.findIndex((session) => session.path === selectedPath);
   if (selectedIndex < 0) throw new Error('The current session is not in the outline.');
-  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname.toLowerCase())) {
+  if (isLocalSessionHost(hostname)) {
     return outline.map((session) => session.path);
   }
 

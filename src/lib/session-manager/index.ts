@@ -8,12 +8,12 @@ import {
   shouldRestartSession,
 } from './session-storage';
 import { completedSessionEnds, hasRatedReportSince } from './reports';
-import { earliestIncompletePriorSession, nextSessionIfReady } from './select-session';
+import { earliestIncompletePriorSession, isLocalSessionHost, nextSessionIfReady } from './select-session';
 import type { ChatMessage } from '../chat-thread-store.svelte';
 import { scheduleAnonymousSync } from '../anonymous-sync';
 import outline from '../sessions/outline';
 
-export { availableSessionPaths, selectSession } from './select-session';
+export { availableSessionPaths, isLocalSessionHost, selectSession } from './select-session';
 export {
   completedSessionEnds,
   latestSessionReport,
@@ -62,6 +62,7 @@ export function advanceCurrentSessionIfReady(
 ): { session: BabyStep; blockedBy?: BabyStep } | undefined {
   const current = currentSession();
   if (expectedCurrentPath !== undefined && current.path !== expectedCurrentPath) return undefined;
+  if (typeof window !== 'undefined' && isLocalSessionHost(window.location.hostname)) return undefined;
   const completed = completedSessionEnds(now);
   const blocker = earliestIncompletePriorSession(outline, current.path, completed);
   if (blocker) {

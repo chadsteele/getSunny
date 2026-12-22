@@ -15,6 +15,9 @@ import legacy from './assess/clarity/legacy';
 
 
 // Peace: Build your new identity: financial freedom.
+import prosperity from './assess/peace/prosperity';
+import forgiveness from './assess/peace/forgiveness';
+import integrity from './assess/peace/integrity';
 
 
 // 😍 CREATE: Design the signals and systems that move you toward maximum impact.
@@ -43,6 +46,9 @@ export default [
 
 
   // Peace: Build your new identity: financial freedom.
+  prosperity,
+  forgiveness,
+  integrity,
 
 
   // 😍 CREATE

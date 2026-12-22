@@ -12,7 +12,10 @@ The current session's `intro` is the spoken opening, and its prompt and instruct
 
 [`outline.ts`](./src/lib/sessions/outline.ts) collects the individual baby-step definitions in order, organized as `step/phase/name.ts` using lowercase, hyphenated names. Each definition has a condition accepting `sessionStart` and `previousSessionEnd` as `Date` values (or `null` for the first session). The shared condition requires at least 18 hours between the previous session's end and the new session's start.
 
-The **Sessions** menu shows the outline and lets users open an enabled session. Outside localhost, previously reached sessions remain available, and a rated report saved using **Report** unlocks the next session after the required interval from the report's last conversation timestamp. The next session must be selected manually. On localhost and loopback addresses all sessions are available for development. Previously started sessions can be continued or restarted; restarting marks existing messages deleted rather than erasing them. Each session's chat is stored separately in this browser. Availability is a browser-side navigation rule, not an authorization boundary.
+After Clarity, the Peace phase covers Prosperity, Forgiveness, and Integrity. Each has its own structured report category.
+The Peace report templates include peace plans, forgiveness across past, present, and future, and lessons and commitments when shared.
+
+The **Sessions** menu shows the outline and lets users open an enabled session. Outside localhost, previously reached sessions remain available, and a rated report saved using **Report** unlocks the next session after the required interval from the report's last conversation timestamp. On localhost and loopback addresses all sessions are available for development; select them manually without automatic progression or redirects. Previously started sessions can be continued or restarted; restarting marks existing messages deleted rather than erasing them. Each session's chat is stored separately in this browser. Availability is a browser-side navigation rule, not an authorization boundary.
 
 Session selection, availability, local storage, and chat initialization are managed in [`session-manager/`](./src/lib/session-manager/); the outline and session content remain in [`sessions/`](./src/lib/sessions/).
 

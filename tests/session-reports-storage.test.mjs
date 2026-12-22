@@ -69,6 +69,65 @@ test('returns the latest report for the current session', () => {
   assert.equal(manager.latestSessionReport(path).report.summary, 'latest');
 });
 
+test('Peace sessions follow Clarity and their structured reports survive storage', async () => {
+  memory.clear();
+  const { reportSystemPromptForSession, mergeSessionReportData } = await server.ssrLoadModule(
+    '/src/lib/session-report.ts',
+  );
+  const { sessionReportTemplates } = await server.ssrLoadModule('/src/lib/sessions/base.ts');
+  const { nextSessionIfReady } = await server.ssrLoadModule(
+    '/src/lib/session-manager/select-session.ts',
+  );
+  const legacyIndex = outline.findIndex((session) => session.path === '/Assess/Clarity/Legacy');
+  assert.notEqual(legacyIndex, -1);
+  const peace = outline.slice(legacyIndex + 1, legacyIndex + 4);
+  assert.deepEqual(
+    peace.map(({ path, reportCategory }) => [path, reportCategory]),
+    [
+      ['/Assess/Peace/Prosperity', 'prosperity'],
+      ['/Assess/Peace/Forgiveness', 'forgiveness'],
+      ['/Assess/Peace/Integrity', 'integrity'],
+    ],
+  );
+  const completed = new Map(
+    outline.slice(0, legacyIndex + 1).map(({ path }) => [path, '2026-01-01T10:00:00Z']),
+  );
+  assert.equal(
+    nextSessionIfReady(outline, outline[legacyIndex].path, completed, new Date('2026-01-02T03:59:59Z')),
+    undefined,
+  );
+  assert.equal(
+    nextSessionIfReady(outline, outline[legacyIndex].path, completed, new Date('2026-01-02T04:00:00Z')),
+    peace[0],
+  );
+  const previous = { dreams: [{ timestamp: '2026-01-01T00:00:00Z', dream: 'A dream' }] };
+  const sessionFields = {
+    prosperity: ['sourcesOfUnrest', 'peacePlan', 'stake'],
+    forgiveness: ['past', 'present', 'future'],
+    integrity: ['peacePlan', 'challenges', 'lessons', 'breakdowns'],
+  };
+  for (const session of peace) {
+    assert.equal(session.step, 'Assess');
+    assert.equal(session.phase, 'Peace');
+    assert.ok(session.intro.includes(session.name));
+    assert.ok(session.objectives.trim());
+    const category = session.reportCategory;
+    const template = sessionReportTemplates[category];
+    assert.ok(template);
+    for (const field of sessionFields[category]) assert.ok(Object.hasOwn(template, field));
+    assert.ok(reportSystemPromptForSession(session).includes(JSON.stringify(template)));
+    const data = mergeSessionReportData(
+      previous,
+      { [category]: [{ ...template, meaning: 'My meaning' }] },
+      '2026-01-02T00:00:00Z',
+    );
+    assert.deepEqual(data.dreams, previous.dreams);
+    assert.equal(data[category][0].timestamp, '2026-01-02T00:00:00Z');
+    manager.saveSessionReport(session.path, { ...report('Peace'), reportData: data });
+    assert.deepEqual(manager.latestSessionReport(session.path).report.reportData, data);
+  }
+});
+
 test('keeps only safe reports from before a repaired reply', () => {
   memory.clear();
   const path = outline[0].path;
