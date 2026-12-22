@@ -353,9 +353,12 @@
       const transcript = result.text.trim();
       if (version !== conversationVersion) return;
       if (!transcript) {
-        conversationGuidance = 'I could not hear that. Please try speaking again.';
-        reportStatus('I could not hear that. Please try again.');
-        announceRecovery('I could not hear that. Please try again.');
+        conversationGuidance =
+          "I couldn't make that out. Background noise can make it hard for me to tell when you've paused, so please mute your mic whenever you're not speaking. Unmute when you're ready to talk again.";
+        reportStatus("I couldn't make that out. Please try again.");
+        announceRecovery(
+          "I couldn't make that out. If there's background noise, mute your mic whenever you're not speaking, then unmute when you're ready to talk again.",
+        );
         return;
       }
       microphoneGuidance = '';
