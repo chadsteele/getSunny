@@ -13,6 +13,7 @@
     selectSessionForChat,
   } from '../../lib/session-manager';
   import type { BabyStep } from '../../lib/sessions/types';
+  import { canAccessSession, checkSessionSignIn, SignInUnavailableError } from '../../lib/session-access';
   import '../../styles.css';
 
   const groups = groupSessions(outline);
@@ -24,9 +25,34 @@
   let loading = $state(true);
   let localSessionHost = $state(false);
   let continueButton = $state<HTMLButtonElement>();
+  let signedIn = $state(false);
+  let checkingSignIn = $state(true);
+  let signInError = $state('');
+  let signInCheck = 0;
 
   function isEnabled(session: BabyStep) {
     return available.includes(session.path);
+  }
+
+  async function refreshSignIn() {
+    const check = ++signInCheck;
+    try {
+      const verified = await checkSessionSignIn();
+      if (check !== signInCheck) return;
+      signedIn = verified;
+      signInError = '';
+    } catch (error) {
+      if (check !== signInCheck) return;
+      if (!(error instanceof SignInUnavailableError)) {
+        console.error('[Sessions] Unable to verify sign-in:', error);
+      }
+      signedIn = false;
+      signInError = error instanceof SignInUnavailableError
+        ? error.message
+        : 'Unable to verify your sign-in. Please try again.';
+    } finally {
+      if (check === signInCheck) checkingSignIn = false;
+    }
   }
 
   function refreshSessions() {
@@ -81,16 +107,42 @@
   onMount(() => {
     localSessionHost = isLocalSessionHost(window.location.hostname);
     updateSessions();
-    const timer = setInterval(updateSessions, 60_000);
+    void (async () => {
+      await refreshSignIn();
+      const path = new URL(window.location.href).searchParams.get('open');
+      if (!path || !signedIn) return;
+      const requested = outline.find((item) => item.path === path);
+      await goto('/sessions', { replace: true, reset: false });
+      if (!requested || !isEnabled(requested)) {
+        errorMessage = 'This session is not available yet.';
+        return;
+      }
+      await chooseSession(requested);
+    })();
+    const timer = setInterval(() => {
+      updateSessions();
+      void refreshSignIn();
+    }, 60_000);
+    const onFocus = () => void refreshSignIn();
+    window.addEventListener('focus', onFocus);
     window.addEventListener('storage', updateSessions);
     return () => {
+      signInCheck++;
       clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
       window.removeEventListener('storage', updateSessions);
     };
   });
 
   async function openSession(session: BabyStep, restart: boolean) {
     try {
+      if (!canAccessSession(session.path, false)) {
+        await refreshSignIn();
+        if (!signedIn) {
+          await goto(`/signin?session=${encodeURIComponent(session.path)}`);
+          return;
+        }
+      }
       refreshSessions();
       if (!isEnabled(session)) throw new Error('This session is not available yet.');
       selectSessionForChat(session, restart);
@@ -103,6 +155,10 @@
 
   async function chooseSession(session: BabyStep) {
     errorMessage = '';
+    if (!canAccessSession(session.path, signedIn)) {
+      await goto(`/signin?session=${encodeURIComponent(session.path)}`);
+      return;
+    }
     if (started.includes(session.path)) {
       selected = session;
       await tick();
@@ -129,13 +185,17 @@
   <main class="sessions-main">
     <p>Choose an available session. Previously started sessions can be continued or restarted.</p>
     {#if localSessionHost}
-      <p>All sessions are available on localhost. Choose a session manually to switch.</p>
+      <p>Session timing restrictions are disabled on localhost. Choose a session manually to switch.</p>
     {:else}
       <p>
         After rating a completed session, use Report in the menu to save it. Once all prior sessions
         are complete, Sunny selects the next session after the 18-hour wait. If a prior session is
         incomplete, Sunny returns you to it and explains why.
       </p>
+    {/if}
+    {#if !signedIn}
+      <p>Big Dreams is available without signing in. <a href="/signin">Sign in</a> to open other sessions.</p>
+      {#if signInError}<p class="error" role="alert">{signInError} <button type="button" onclick={() => void refreshSignIn()}>Try again</button></p>{/if}
     {/if}
     {#if errorMessage}<p class="error" role="alert">{errorMessage}</p>{/if}
     {#if loading}
@@ -154,7 +214,7 @@
                       <li>
                         <button
                           class="session-button"
-                          disabled={storageError || !isEnabled(session)}
+                          disabled={storageError || !isEnabled(session) || (checkingSignIn && !canAccessSession(session.path, false))}
                           onclick={() => void chooseSession(session)}
                         >
                           {session.name}

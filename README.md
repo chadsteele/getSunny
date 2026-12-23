@@ -15,7 +15,7 @@ The current session's `intro` is the spoken opening, and its prompt and instruct
 After Clarity, the Peace phase covers Prosperity, Forgiveness, and Integrity. Each has its own structured report category.
 The Peace report templates include peace plans, forgiveness across past, present, and future, and lessons and commitments when shared.
 
-The **Sessions** menu shows the outline and lets users open an enabled session. Outside localhost, previously reached sessions remain available, and a rated report saved using **Report** unlocks the next session after the required interval from the report's last conversation timestamp. On localhost and loopback addresses all sessions are available for development; select them manually without automatic progression or redirects. Previously started sessions can be continued or restarted; restarting marks existing messages deleted rather than erasing them. Each session's chat is stored separately in this browser. Availability is a browser-side navigation rule, not an authorization boundary.
+The **Sessions** menu shows the outline and lets users open an enabled session. Big Dreams is available anonymously; all other sessions require a verified MasterMoney sign-in. Outside localhost, previously reached sessions remain available, and a rated report saved using **Report** unlocks the next session after the required interval from the report's last conversation timestamp. On localhost and loopback addresses the timing restrictions are disabled; select sessions manually without automatic progression or redirects. The sign-in requirement still applies. Previously started sessions can be continued or restarted; restarting marks existing messages deleted rather than erasing them. Each session's chat is stored separately in this browser. Availability is a browser-side navigation rule, not an authorization boundary for the underlying services.
 
 Session selection, availability, local storage, and chat initialization are managed in [`session-manager/`](./src/lib/session-manager/); the outline and session content remain in [`sessions/`](./src/lib/sessions/).
 
@@ -106,7 +106,9 @@ Configure the required keys in Netlify under **Site configuration → Environmen
 
 ### User accounts
 
-Sunny does not provide sign-in, registration, sign-out, or profile functionality. Account access is available only through MasterMoney:
+Sunny offers the same email one-time-code sign-in as MasterMoney. Choose a protected session to
+sign in, then continue or restart it. Sign-in can also create a MasterMoney account. Profile
+management and sign-out are available through MasterMoney:
 
 - [User profile](https://mastermoney.ai/user)
 - [Sign in](https://mastermoney.ai/user/signin)
@@ -116,7 +118,9 @@ Sunny creates a random InitialUID in local storage on first use. It identifies t
 
 Conversation history and reports are saved in browser storage and synchronized to Supabase under the anonymous browser identity, including existing history on first sync. Reports are timestamped; an unchanged consecutive report is not added, and unchanged reports are not rewritten during synchronization. A separate random credential in browser storage authorizes writes; InitialUID alone is not a credential. The browser retries when synchronization fails or connectivity returns, and reports the failure in the chat. The application must remain open for retries. Clearing browser storage loses the identifier and credential; remote recovery is not currently available. A browser without Web Locks cannot safely synchronize and will report an error.
 
-Sunny has no local account association or sign-in state. **Delete chat history** marks messages as deleted and hides them from the chat and future prompts, but does not erase them from browser storage or Supabase. Avoid using a shared device if retaining conversation history there is a concern.
+Sunny checks sign-in with MasterMoney's `/api/session-status` endpoint and establishes the shared session through `/api/auth/session`. Deploy both MasterMoney endpoint changes and configure `VITE_STYTCH_PUBLIC_TOKEN` in Sunny with the same Stytch project used by MasterMoney. Configure `VITE_MASTERMONEY_URL` in Sunny and `VITE_SIBLING_APP_URL` in MasterMoney to the corresponding origins, and allow Sunny's origin in Stytch. MasterMoney's `SameSite=Lax` session cookie requires Sunny and MasterMoney to be served from the same site; a localhost Sunny page cannot use a production MasterMoney login. Sunny reports this configuration as unavailable without making the cross-origin sign-in requests. MasterMoney's localhost server does not authenticate shared sessions either, so use a same-site deployment to test sign-in and protected sessions. Sign-in is rechecked on focus and periodically; if verification fails, protected sessions are unavailable until it succeeds.
+
+**Delete chat history** marks messages as deleted and hides them from the chat and future prompts, but does not erase them from browser storage or Supabase. Avoid using a shared device if retaining conversation history there is a concern.
 
 To show this browser's session reports on the MasterMoney dashboard, sign in to the intended
 MasterMoney account, then choose **Connect dashboard** in Sunny and confirm. The connection
@@ -124,7 +128,8 @@ verifies possession of this browser's synchronization credential and shares its 
 reports with that account. A browser can be linked to only one account. If synchronization has
 not completed, retry after it succeeds. Configure `VITE_MASTERMONEY_URL` for nonproduction
 MasterMoney deployments; MasterMoney must allow this Sunny origin and have its verified-link
-migration applied. Previously created, unverified associations are not used for dashboard access.
+migration applied. Use **Dashboard** in the menu to open MasterMoney's dashboard. Previously
+created, unverified associations are not used for dashboard access.
 
 The app is mobile-first and becomes a framed phone layout on larger screens.
 

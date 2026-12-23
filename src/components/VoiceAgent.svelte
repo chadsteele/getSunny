@@ -53,6 +53,7 @@
     ttsSetting,
     settingsError,
     sessionNotice = '',
+    signedIn,
     onSessionProgress,
   }: {
     showingLogs: boolean;
@@ -61,6 +62,7 @@
     ttsSetting: TtsSetting;
     settingsError: string;
     sessionNotice?: string;
+    signedIn: boolean;
     onSessionProgress?: (
       progress: ReturnType<typeof advanceCurrentSessionIfReady>,
     ) => void;
@@ -199,7 +201,9 @@
       };
       saveSessionReport(session.path, report);
       try {
-        const progress = advanceCurrentSessionIfReady(new Date(), session.path);
+        const progress = signedIn
+          ? advanceCurrentSessionIfReady(new Date(), session.path)
+          : undefined;
         onSessionProgress?.(progress);
       } catch (error) {
         console.error('[Sunny] The report was saved but session progress could not be updated:', error);

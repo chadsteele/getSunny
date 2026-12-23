@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import Layout from '../components/Layout.svelte';
   import Header from '../components/Header.svelte';
   import VoiceAgent from '../components/VoiceAgent.svelte';
@@ -9,6 +10,7 @@
     selectSessionForChat,
   } from '../lib/session-manager';
   import { getInitialUid } from '../lib/initial-uid';
+  import { canAccessSession, checkSessionSignIn, SignInUnavailableError } from '../lib/session-access';
   import outline from '../lib/sessions/outline';
   import type { BabyStep } from '../lib/sessions/types';
   import { defaultSttSetting, loadSttSetting, saveSttSetting, type SttSetting } from '../lib/stt';
@@ -24,6 +26,10 @@
   let ttsSetting = $state<TtsSetting>(defaultTtsSetting);
   let settingsError = $state('');
   let ttsSettingsError = $state('');
+  let signedIn = $state(false);
+  let checkingSignIn = $state(true);
+  let signInError = $state('');
+  let signInCheck = 0;
 
   function applySessionProgress(
     progress: ReturnType<typeof advanceCurrentSessionIfReady>,
@@ -40,12 +46,35 @@
 
   function refreshSessionProgress() {
     try {
-      if (!session) return;
+      if (!session || !signedIn) return;
       const progress = advanceCurrentSessionIfReady(new Date(), session.path);
       if (progress) applySessionProgress(progress);
     } catch (error) {
       console.error('[Sunny] Unable to check session progression:', error);
       sessionNotice = 'Unable to check session progression. Please reload.';
+    }
+  }
+
+  async function refreshSignIn() {
+    const check = ++signInCheck;
+    try {
+      const verified = await checkSessionSignIn();
+      if (check !== signInCheck) return;
+      signedIn = verified;
+      signInError = '';
+      if (verified) refreshSessionProgress();
+      else if (session && !canAccessSession(session.path, false)) await goto('/signin');
+    } catch (error) {
+      if (check !== signInCheck) return;
+      if (!(error instanceof SignInUnavailableError)) {
+        console.error('[Sunny] Unable to verify sign-in:', error);
+      }
+      signedIn = false;
+      signInError = error instanceof SignInUnavailableError
+        ? error.message
+        : 'Unable to verify your sign-in. Please try again.';
+    } finally {
+      if (check === signInCheck) checkingSignIn = false;
     }
   }
 
@@ -64,9 +93,7 @@
     }
     try {
       getInitialUid();
-      const progress = advanceCurrentSessionIfReady(new Date());
       session = currentSession();
-      applySessionProgress(progress);
     } catch (error) {
       console.error('[Sunny] Unable to load the current session:', error);
       // Try to recover by starting with the first session
@@ -80,11 +107,14 @@
         loadError = 'Unable to load your session from browser storage.';
       }
     }
-    const progressInterval = window.setInterval(refreshSessionProgress, 60_000);
-    window.addEventListener('focus', refreshSessionProgress);
+    void refreshSignIn();
+    const progressInterval = window.setInterval(() => void refreshSignIn(), 60_000);
+    const onFocus = () => void refreshSignIn();
+    window.addEventListener('focus', onFocus);
     return () => {
+      signInCheck++;
       window.clearInterval(progressInterval);
-      window.removeEventListener('focus', refreshSessionProgress);
+      window.removeEventListener('focus', onFocus);
     };
   });
 </script>
@@ -93,6 +123,7 @@
   {#if session}
     <Header
       {session}
+      {signedIn}
       {showingLogs}
       {sttSetting}
       {ttsSetting}
@@ -127,18 +158,35 @@
         void voiceAgent?.generateReport();
       }}
     />
-    {#key session.path}
-      <VoiceAgent
-        bind:this={voiceAgent}
-        {showingLogs}
-        {session}
-        {sttSetting}
-        {ttsSetting}
-        settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')}
-        {sessionNotice}
-        onSessionProgress={applySessionProgress}
-      />
-    {/key}
+    {#if canAccessSession(session.path, signedIn)}
+      {#key session.path}
+        <VoiceAgent
+          bind:this={voiceAgent}
+          {showingLogs}
+          {session}
+          {signedIn}
+          {sttSetting}
+          {ttsSetting}
+          settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')}
+          {sessionNotice}
+          onSessionProgress={applySessionProgress}
+        />
+      {/key}
+    {:else}
+      <div role="status">
+        {#if checkingSignIn}
+          <p>Checking your sign-in...</p>
+        {:else if signInError}
+          <p>{signInError}</p>
+          <button type="button" onclick={() => void refreshSignIn()}>Try again</button>
+          <p><a href="/signin">Sign in</a></p>
+        {:else}
+          <p>Sign in to MasterMoney to continue this session.</p>
+          <a href="/signin">Sign in</a>
+        {/if}
+        <p><a href="/sessions">Choose Big Dreams</a></p>
+      </div>
+    {/if}
   {:else if loadError}
     <p role="alert">{loadError}</p>
   {/if}

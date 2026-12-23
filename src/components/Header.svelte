@@ -1,15 +1,14 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import type { BabyStep } from '../lib/sessions/types';
-  import { hasSsoSession } from '../lib/sso-session';
   import { connectDashboard, masterMoneyUrl } from '../lib/dashboard-link';
   import { isSttSetting, sttOptions, type SttSetting } from '../lib/stt';
   import { isTtsSetting, ttsOptions, type TtsSetting } from '../lib/tts';
 
   interface Props {
     session: BabyStep;
+    signedIn: boolean;
     showingLogs: boolean;
     onToggleView: () => void;
     onReport: () => void;
@@ -22,6 +21,7 @@
 
   let {
     session,
+    signedIn,
     showingLogs,
     onToggleView,
     onReport,
@@ -34,17 +34,12 @@
   let menuOpen = $state(false);
   let deleteConfirmOpen = $state(false);
   let systemResetConfirmOpen = $state(false);
-  let signedIn = $state(false);
   let settingsOpen = $state(false);
   let linkOpen = $state(false);
   let linking = $state(false);
   let linked = $state(false);
   let linkError = $state('');
   let menuButton: HTMLButtonElement;
-
-  onMount(() => {
-    signedIn = hasSsoSession();
-  });
 
   function closeMenu() {
     menuOpen = false;
@@ -156,7 +151,7 @@
           User profile
         </a>
       {:else}
-        <a href="https://mastermoney.ai/user/signin" target="_blank" rel="noopener noreferrer">
+        <a href="/signin">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10 6H5v12h5M14 8l4 4-4 4M18 12H9" />
           </svg>
@@ -168,6 +163,17 @@
           <path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h8" />
         </svg>
         Sessions
+      </a>
+      <a
+        href={new URL('/dashboard', masterMoneyUrl()).toString()}
+        target="_blank"
+        rel="noopener noreferrer"
+        onclick={closeMenu}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z" />
+        </svg>
+        Dashboard
       </a>
       <button type="button" class="menu-action" onclick={() => { linkOpen = true; closeMenu(); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
