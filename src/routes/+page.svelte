@@ -10,7 +10,7 @@
     selectSessionForChat,
   } from '../lib/session-manager';
   import { getInitialUid } from '../lib/initial-uid';
-  import { canAccessSession, checkSessionSignIn, SignInUnavailableError } from '../lib/session-access';
+  import { canAccessSession, checkSessionSignIn } from '../lib/session-access';
   import outline from '../lib/sessions/outline';
   import type { BabyStep } from '../lib/sessions/types';
   import { defaultSttSetting, loadSttSetting, saveSttSetting, type SttSetting } from '../lib/stt';
@@ -66,13 +66,9 @@
       else if (session && !canAccessSession(session.path, false)) await goto('/signin');
     } catch (error) {
       if (check !== signInCheck) return;
-      if (!(error instanceof SignInUnavailableError)) {
-        console.error('[Sunny] Unable to verify sign-in:', error);
-      }
+      console.error('[Sunny] Unable to verify sign-in:', error);
       signedIn = false;
-      signInError = error instanceof SignInUnavailableError
-        ? error.message
-        : 'Unable to verify your sign-in. Please try again.';
+      signInError = 'Unable to verify your sign-in. Please try again.';
     } finally {
       if (check === signInCheck) checkingSignIn = false;
     }

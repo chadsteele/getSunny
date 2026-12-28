@@ -13,7 +13,7 @@
     selectSessionForChat,
   } from '../../lib/session-manager';
   import type { BabyStep } from '../../lib/sessions/types';
-  import { canAccessSession, checkSessionSignIn, SignInUnavailableError } from '../../lib/session-access';
+  import { canAccessSession, checkSessionSignIn } from '../../lib/session-access';
   import '../../styles.css';
 
   const groups = groupSessions(outline);
@@ -31,6 +31,9 @@
   let signInCheck = 0;
 
   function isEnabled(session: BabyStep) {
+    // const localHost = isLocalSessionHost(window.location.hostname);
+    // if (localHost) return true;
+   console.log({ path:session.path, available: ""+available });
     return available.includes(session.path);
   }
 
@@ -43,13 +46,9 @@
       signInError = '';
     } catch (error) {
       if (check !== signInCheck) return;
-      if (!(error instanceof SignInUnavailableError)) {
-        console.error('[Sessions] Unable to verify sign-in:', error);
-      }
+      console.error('[Sessions] Unable to verify sign-in:', error);
       signedIn = false;
-      signInError = error instanceof SignInUnavailableError
-        ? error.message
-        : 'Unable to verify your sign-in. Please try again.';
+      signInError = 'Unable to verify your sign-in. Please try again.';
     } finally {
       if (check === signInCheck) checkingSignIn = false;
     }
@@ -184,19 +183,8 @@
   </header>
   <main class="sessions-main">
     <p>Choose an available session. Previously started sessions can be continued or restarted.</p>
-    {#if localSessionHost}
-      <p>Session timing restrictions are disabled on localhost. Choose a session manually to switch.</p>
-    {:else}
-      <p>
-        After rating a completed session, use Report in the menu to save it. Once all prior sessions
-        are complete, Sunny selects the next session after the 18-hour wait. If a prior session is
-        incomplete, Sunny returns you to it and explains why.
-      </p>
-    {/if}
-    {#if !signedIn}
-      <p>Big Dreams is available without signing in. <a href="/signin">Sign in</a> to open other sessions.</p>
-      {#if signInError}<p class="error" role="alert">{signInError} <button type="button" onclick={() => void refreshSignIn()}>Try again</button></p>{/if}
-    {/if}
+ 
+
     {#if errorMessage}<p class="error" role="alert">{errorMessage}</p>{/if}
     {#if loading}
       <p>Loading sessions...</p>

@@ -10,6 +10,8 @@ test('sign-in sends and verifies email codes before establishing a verified shar
   process.env.VITE_STYTCH_PUBLIC_TOKEN = 'public-test-token';
   process.env.VITE_MASTERMONEY_URL = 'https://mastermoney.ai';
   const calls = [];
+  let localSessionError;
+  let tokens = { session_token: 'test-token' };
   globalThis.testStytch = {
     otps: {
       email: {
@@ -23,7 +25,13 @@ test('sign-in sends and verifies email codes before establishing a verified shar
         if (args[0] === 'bad') throw new Error('Invalid code');
       },
     },
-    session: { getTokens: () => ({ session_token: 'test-token' }) },
+    session: {
+      getTokens: () => tokens,
+      authenticate: async () => {
+        calls.push(['verify-local-session']);
+        if (localSessionError) throw localSessionError;
+      },
+    },
   };
   const server = await createServer({
     server: { middlewareMode: true, hmr: false },
@@ -72,10 +80,15 @@ test('sign-in sends and verifies email codes before establishing a verified shar
     await assert.rejects(verifySignInCode('method-1', '123456'), /HTTP 503/);
 
     globalThis.window = { location: { hostname: 'localhost' } };
-    const callsBeforeLocalSignIn = calls.length;
-    await assert.rejects(sendSignInCode('test@example.test'), /unavailable on localhost/);
-    await assert.rejects(verifySignInCode('method-1', '123456'), /unavailable on localhost/);
-    assert.equal(calls.length, callsBeforeLocalSignIn);
+    globalThis.fetch = async () => assert.fail('Unexpected MasterMoney request on localhost');
+    assert.equal(await sendSignInCode('test@example.test'), 'method-1');
+    await verifySignInCode('method-1', '123456');
+    assert.deepEqual(calls.at(-1), ['verify-local-session']);
+    localSessionError = new Error('Session verification failed');
+    await assert.rejects(verifySignInCode('method-1', '123456'), /Session verification failed/);
+    localSessionError = undefined;
+    tokens = null;
+    await assert.rejects(verifySignInCode('method-1', '123456'), /did not create a session/);
   } finally {
     await server.close();
     globalThis.fetch = originalFetch;

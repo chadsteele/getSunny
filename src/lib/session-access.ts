@@ -1,19 +1,10 @@
 import bigDreams from './sessions/assess/clarity/big-dreams';
 import { masterMoneyUrl } from './dashboard-link';
 import { isLocalSessionHost } from './session-manager/select-session';
+import { stytch } from './stytch-client';
 
-export class SignInUnavailableError extends Error {}
-
-export function assertSignInAvailable(): void {
-  if (
-    typeof window !== 'undefined' &&
-    isLocalSessionHost(window.location.hostname) &&
-    window.location.hostname !== masterMoneyUrl().hostname
-  ) {
-    throw new SignInUnavailableError(
-      'Sign-in is unavailable on localhost with a different MasterMoney host. Open Sunny on the same site as MasterMoney to sign in.',
-    );
-  }
+export function isLocalSignIn(): boolean {
+  return typeof window !== 'undefined' && isLocalSessionHost(window.location.hostname);
 }
 
 export function canAccessSession(path: string, signedIn: boolean): boolean {
@@ -21,7 +12,12 @@ export function canAccessSession(path: string, signedIn: boolean): boolean {
 }
 
 export async function checkSessionSignIn(): Promise<boolean> {
-  assertSignInAvailable();
+  if (isLocalSignIn()) {
+    const session = stytch().session;
+    if (!session.getTokens()) return false;
+    await session.authenticate();
+    return true;
+  }
   const response = await fetch(new URL('/api/session-status', masterMoneyUrl()), {
     credentials: 'include',
     cache: 'no-store',

@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 test('links only after an explicit request and surfaces rejected links', async () => {
   const previousStorage = globalThis.localStorage;
   const previousFetch = globalThis.fetch;
+  const previousWindow = globalThis.window;
   const memory = new Map([
     ['sunny-initial-uid', '420f8a4b-b374-4e51-8507-25702bf868da'],
     ['sunny-anonymous-credential', 'a'.repeat(64)],
@@ -31,9 +32,14 @@ test('links only after an explicit request and surfaces rejected links', async (
     assert.equal(calls, 1);
     status = 401;
     await assert.rejects(connectDashboard(), /Please sign in/);
+    globalThis.window = { location: { hostname: 'localhost' } };
+    await assert.rejects(connectDashboard(), /unavailable on localhost/);
+    assert.equal(calls, 2);
   } finally {
     await server.close();
     globalThis.localStorage = previousStorage;
     globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
   }
 });

@@ -1,5 +1,6 @@
 import { browserCredential } from './anonymous-sync';
 import { getInitialUid } from './initial-uid';
+import { isLocalSessionHost } from './session-manager/select-session';
 
 export function masterMoneyUrl(): URL {
   const url = new URL(import.meta.env.VITE_MASTERMONEY_URL || 'https://mastermoney.ai');
@@ -10,6 +11,9 @@ export function masterMoneyUrl(): URL {
 }
 
 export async function connectDashboard(): Promise<void> {
+  if (typeof window !== 'undefined' && isLocalSessionHost(window.location.hostname)) {
+    throw new Error('Dashboard linking is unavailable on localhost. Use the deployed Sunny site.');
+  }
   const response = await fetch(new URL('/api/dashboard/link', masterMoneyUrl()), {
     method: 'POST',
     credentials: 'include',

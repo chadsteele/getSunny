@@ -39,12 +39,6 @@ test('only Big Dreams is available without a verified sign-in', async () => {
       globalThis.window = { location: { hostname: 'sunny.mastermoney.ai' } };
       globalThis.fetch = async () => Response.json({ signedIn: true });
       assert.equal(await checkSessionSignIn(), true);
-
-      for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {
-        globalThis.window = { location: { hostname } };
-        globalThis.fetch = async () => assert.fail('Unexpected cross-site sign-in request');
-        await assert.rejects(checkSessionSignIn(), /unavailable on localhost/);
-      }
     } finally {
       globalThis.fetch = originalFetch;
       if (originalWindow === undefined) delete globalThis.window;
@@ -57,29 +51,60 @@ test('only Big Dreams is available without a verified sign-in', async () => {
   }
 });
 
-test('a same-host localhost configuration still attempts verification', async () => {
+test('localhost verifies its own Stytch session without contacting MasterMoney', async () => {
   const previousUrl = process.env.VITE_MASTERMONEY_URL;
+  const previousToken = process.env.VITE_STYTCH_PUBLIC_TOKEN;
   const originalWindow = globalThis.window;
   const originalFetch = globalThis.fetch;
-  process.env.VITE_MASTERMONEY_URL = 'http://localhost:3000';
+  process.env.VITE_MASTERMONEY_URL = 'https://mastermoney.ai';
+  process.env.VITE_STYTCH_PUBLIC_TOKEN = 'public-test-token';
+  let tokens = null;
+  let verificationError;
+  let checks = 0;
+  globalThis.testStytch = {
+    session: {
+      getTokens: () => tokens,
+      authenticate: async () => {
+        checks++;
+        if (verificationError) throw verificationError;
+      },
+    },
+  };
   const server = await createServer({
     server: { middlewareMode: true, hmr: false },
     appType: 'custom',
+    ssr: { noExternal: ['@stytch/vanilla-js'] },
+    plugins: [{
+      name: 'test-stytch',
+      enforce: 'pre',
+      resolveId: (id) => (id === '@stytch/vanilla-js/headless' ? '\0test-stytch' : undefined),
+      load: (id) => id === '\0test-stytch'
+        ? 'export const createStytchClient = () => globalThis.testStytch;'
+        : undefined,
+    }],
   });
   try {
     const { checkSessionSignIn } = await server.ssrLoadModule('/src/lib/session-access.ts');
-    globalThis.window = { location: { hostname: 'localhost' } };
-    globalThis.fetch = async (url) => {
-      assert.equal(url.origin, 'http://localhost:3000');
-      return Response.json({ signedIn: true });
-    };
-    assert.equal(await checkSessionSignIn(), true);
+    globalThis.fetch = async () => assert.fail('Unexpected MasterMoney request');
+    for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {
+      globalThis.window = { location: { hostname } };
+      tokens = null;
+      assert.equal(await checkSessionSignIn(), false);
+      tokens = { session_token: 'test-token' };
+      assert.equal(await checkSessionSignIn(), true);
+    }
+    assert.equal(checks, 3);
+    verificationError = new Error('Stytch unavailable');
+    await assert.rejects(checkSessionSignIn(), /Stytch unavailable/);
   } finally {
     await server.close();
     globalThis.fetch = originalFetch;
     if (originalWindow === undefined) delete globalThis.window;
     else globalThis.window = originalWindow;
+    delete globalThis.testStytch;
     if (previousUrl === undefined) delete process.env.VITE_MASTERMONEY_URL;
     else process.env.VITE_MASTERMONEY_URL = previousUrl;
+    if (previousToken === undefined) delete process.env.VITE_STYTCH_PUBLIC_TOKEN;
+    else process.env.VITE_STYTCH_PUBLIC_TOKEN = previousToken;
   }
 });

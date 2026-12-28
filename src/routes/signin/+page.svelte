@@ -1,10 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { onMount } from 'svelte';
   import Layout from '../../components/Layout.svelte';
   import { sendSignInCode, verifySignInCode } from '../../lib/sign-in';
-  import { assertSignInAvailable, SignInUnavailableError } from '../../lib/session-access';
   import outline from '../../lib/sessions/outline';
   import '../../styles.css';
 
@@ -14,19 +12,6 @@
   let methodId = '';
   let submitting = $state(false);
   let error = $state('');
-  let unavailable = $state(false);
-
-  onMount(() => {
-    try {
-      assertSignInAvailable();
-    } catch (configurationError) {
-      if (!(configurationError instanceof SignInUnavailableError)) {
-        console.error('[Sunny] Sign-in is unavailable:', configurationError);
-      }
-      error = configurationError instanceof Error ? configurationError.message : 'Sign-in is unavailable.';
-      unavailable = true;
-    }
-  });
 
   async function requestCode(event: SubmitEvent) {
     event.preventDefault();
@@ -79,7 +64,7 @@
       <form onsubmit={requestCode}>
         <label for="signin-email">Email address</label>
         <input id="signin-email" type="email" bind:value={email} required autocomplete="email" />
-        <button type="submit" disabled={submitting || unavailable}>
+        <button type="submit" disabled={submitting}>
           {submitting ? 'Sending...' : 'Send code'}
         </button>
       </form>
