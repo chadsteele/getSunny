@@ -14,6 +14,7 @@
   } from '../../lib/session-manager';
   import type { BabyStep } from '../../lib/sessions/types';
   import { canAccessSession, checkSessionSignIn } from '../../lib/session-access';
+  import { sessionDebugExpiresAt, updateSessionDebug } from '../../lib/session-debug';
   import '../../styles.css';
 
   const groups = groupSessions(outline);
@@ -29,12 +30,26 @@
   let checkingSignIn = $state(true);
   let signInError = $state('');
   let signInCheck = 0;
+  let debugEnabled = $state(false);
+  let debugTimer: ReturnType<typeof setTimeout> | undefined;
 
   function isEnabled(session: BabyStep) {
-    const debug = window.location.search.includes('debug');
-    if ( debug) return true;
-   console.log({ path:session.path, available: ""+available });
-    return available.includes(session.path);
+    return debugEnabled || available.includes(session.path);
+  }
+
+  function refreshDebug() {
+    clearTimeout(debugTimer);
+    try {
+      const expiresAt = sessionDebugExpiresAt();
+      debugEnabled = expiresAt !== null;
+      if (expiresAt !== null) {
+        debugTimer = setTimeout(refreshDebug, Math.max(0, expiresAt - Date.now()));
+      }
+    } catch (error) {
+      debugEnabled = false;
+      console.error('[Sessions] Unable to read session debug setting:', error);
+      errorMessage = 'Unable to read the session debug setting.';
+    }
   }
 
   async function refreshSignIn() {
@@ -102,6 +117,13 @@
   }
 
   onMount(() => {
+    try {
+      updateSessionDebug(window.location.search);
+    } catch (error) {
+      console.error('[Sessions] Unable to save session debug setting:', error);
+      errorMessage = 'Unable to save the session debug setting.';
+    }
+    refreshDebug();
     localSessionHost = isLocalSessionHost(window.location.hostname);
     updateSessions();
     void (async () => {
@@ -120,14 +142,22 @@
       updateSessions();
       void refreshSignIn();
     }, 60_000);
-    const onFocus = () => void refreshSignIn();
+    const onFocus = () => {
+      refreshDebug();
+      void refreshSignIn();
+    };
     window.addEventListener('focus', onFocus);
     window.addEventListener('storage', updateSessions);
+    window.addEventListener('storage', refreshDebug);
+    window.addEventListener('sunny-session-debug-changed', refreshDebug);
     return () => {
       signInCheck++;
       clearInterval(timer);
+      clearTimeout(debugTimer);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('storage', updateSessions);
+      window.removeEventListener('storage', refreshDebug);
+      window.removeEventListener('sunny-session-debug-changed', refreshDebug);
     };
   });
 

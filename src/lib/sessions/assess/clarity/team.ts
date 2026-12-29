@@ -5,8 +5,7 @@ export default {
   ...base,
   reportCategory: 'teams',
   name: 'Team',
-  description:
-    '',
+  description: '',
   path: '/Assess/Clarity/Team',
   intro: `Welcome back!
   This session is called Team.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?

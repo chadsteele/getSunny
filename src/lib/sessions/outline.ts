@@ -13,21 +13,19 @@ import team from './assess/clarity/team';
 import community from './assess/clarity/community';
 import legacy from './assess/clarity/legacy';
 
-
 // Peace: Build your new identity: financial freedom.
 import prosperity from './assess/peace/prosperity';
 import forgiveness from './assess/peace/forgiveness';
 import integrity from './assess/peace/integrity';
 
-
 // 😍 CREATE: Design the signals and systems that move you toward maximum impact.
-
-
+import createDrama from './create/freedom/drama';
+import createTrauma from './create/freedom/trauma';
+import createIrony from './create/freedom/irony';
+import createContext from './create/freedom/context';
+import createLucidDreaming from './create/freedom/lucid-dreaming';
 
 // 😎 EXECUTE: Turn your new identity into action and create the future.
-
-
-
 
 export default [
   // 🤔 ASSESS
@@ -44,18 +42,17 @@ export default [
   community,
   legacy,
 
-
   // Peace: Build your new identity: financial freedom.
   prosperity,
   forgiveness,
   integrity,
 
-
   // 😍 CREATE
-
-
+  createDrama,
+  createTrauma,
+  createIrony,
+  createContext,
+  createLucidDreaming,
 
   // 😎 EXECUTE
-
-
 ];

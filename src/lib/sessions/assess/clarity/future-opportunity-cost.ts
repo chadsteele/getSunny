@@ -5,8 +5,7 @@ export default {
   ...base,
   reportCategory: 'futures',
   name: 'Opportunity Cost',
-  description:
-    '',
+  description: '',
   path: '/Assess/Clarity/Future-Opportunity-Cost',
   intro: `Welcome back!
   This session is called Opportunity Cost.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?

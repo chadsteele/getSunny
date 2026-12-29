@@ -208,6 +208,50 @@ test('loopback hosts keep a selected later session despite incomplete earlier se
   }
 });
 
+test('remembers the debug query for 24 hours and allows disabling it', async () => {
+  const { updateSessionDebug, sessionDebugExpiresAt } =
+    await server.ssrLoadModule('/src/lib/session-debug.ts');
+  const start = 1_000_000;
+  const expiry = start + 24 * 60 * 60 * 1000;
+  local.clear();
+  updateSessionDebug('?nodebug=true', globalThis.localStorage, start);
+  assert.equal(sessionDebugExpiresAt(globalThis.localStorage, start), null);
+  updateSessionDebug('?debug', globalThis.localStorage, start);
+  assert.equal(sessionDebugExpiresAt(globalThis.localStorage, start), expiry);
+  updateSessionDebug('?other=1', globalThis.localStorage, start + 1);
+  assert.equal(sessionDebugExpiresAt(globalThis.localStorage, expiry - 1), expiry);
+  assert.equal(sessionDebugExpiresAt(globalThis.localStorage, expiry), null);
+  updateSessionDebug('?debug', globalThis.localStorage, start + 500);
+  assert.equal(sessionDebugExpiresAt(globalThis.localStorage, start), expiry + 500);
+  updateSessionDebug('?debug=false', globalThis.localStorage, start + 501);
+  updateSessionDebug('', globalThis.localStorage, start + 502);
+  assert.equal(sessionDebugExpiresAt(globalThis.localStorage, start + 502), null);
+  local.clear();
+});
+
+test('debug keeps an out-of-sequence session selected until disabled', async () => {
+  const { updateSessionDebug } = await server.ssrLoadModule('/src/lib/session-debug.ts');
+  const { advanceCurrentSessionIfReady, currentSession, selectSessionForChat } = sessionStorageApi;
+  const oldWindow = globalThis.window;
+  local.clear();
+  tab.clear();
+  try {
+    globalThis.window = { location: { hostname: 'sunny.example' } };
+    selectSessionForChat(outline[3], false);
+    updateSessionDebug('?debug');
+    assert.equal(advanceCurrentSessionIfReady(new Date()), undefined);
+    assert.equal(currentSession().path, outline[3].path);
+    updateSessionDebug('?debug=false');
+    assert.equal(advanceCurrentSessionIfReady(new Date()).blockedBy.path, outline[0].path);
+    assert.equal(currentSession().path, outline[0].path);
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+    local.clear();
+    tab.clear();
+  }
+});
+
 test('rejects invalid stored history and unknown sessions', () => {
   const { currentSession, hasSessionHistory, chatStorageKey, selectSessionForChat } =
     sessionStorageApi;

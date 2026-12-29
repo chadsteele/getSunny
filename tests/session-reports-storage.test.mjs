@@ -110,11 +110,21 @@ test('Peace sessions follow Clarity and their structured reports survive storage
     outline.slice(0, legacyIndex + 1).map(({ path }) => [path, '2026-01-01T10:00:00Z']),
   );
   assert.equal(
-    nextSessionIfReady(outline, outline[legacyIndex].path, completed, new Date('2026-01-02T03:59:59Z')),
+    nextSessionIfReady(
+      outline,
+      outline[legacyIndex].path,
+      completed,
+      new Date('2026-01-02T03:59:59Z'),
+    ),
     undefined,
   );
   assert.equal(
-    nextSessionIfReady(outline, outline[legacyIndex].path, completed, new Date('2026-01-02T04:00:00Z')),
+    nextSessionIfReady(
+      outline,
+      outline[legacyIndex].path,
+      completed,
+      new Date('2026-01-02T04:00:00Z'),
+    ),
     peace[0],
   );
   const previous = { dreams: [{ timestamp: '2026-01-01T00:00:00Z', dream: 'A dream' }] };
@@ -142,6 +152,40 @@ test('Peace sessions follow Clarity and their structured reports survive storage
     assert.equal(data[category][0].timestamp, '2026-01-02T00:00:00Z');
     manager.saveSessionReport(session.path, { ...report('Peace'), reportData: data });
     assert.deepEqual(manager.latestSessionReport(session.path).report.reportData, data);
+  }
+});
+
+test('Create Freedom sessions have structured reports', async () => {
+  memory.clear();
+  const { reportSystemPromptForSession, mergeSessionReportData } = await server.ssrLoadModule(
+    '/src/lib/session-report.ts',
+  );
+  const { sessionReportTemplates } = await server.ssrLoadModule('/src/lib/sessions/base.ts');
+  const freedom = outline.filter(({ step, phase }) => step === 'Create' && phase === 'Freedom');
+  assert.deepEqual(
+    freedom.map(({ path, reportCategory }) => [path, reportCategory]),
+    [
+      ['/Create/Freedom/Drama', 'dramas'],
+      ['/Create/Freedom/Trauma', 'traumas'],
+      ['/Create/Freedom/Irony', 'ironies'],
+      ['/Create/Freedom/Context', 'contexts'],
+      ['/Create/Freedom/Lucid-Dreaming', 'lucidDreams'],
+    ],
+  );
+  for (const session of freedom) {
+    assert.ok(session.intro.includes(session.name));
+    assert.ok(session.objectives.trim());
+    const category = session.reportCategory;
+    const template = sessionReportTemplates[category];
+    assert.ok(template);
+    assert.ok(reportSystemPromptForSession(session).includes(JSON.stringify(template)));
+    const data = mergeSessionReportData(
+      { dreams: [{ timestamp: '2026-01-01T00:00:00Z', dream: 'A dream' }] },
+      { [category]: [{ ...template, timestamp: '' }] },
+      '2026-01-02T00:00:00Z',
+    );
+    assert.deepEqual(data.dreams[0].dream, 'A dream');
+    assert.equal(data[category][0].timestamp, '2026-01-02T00:00:00Z');
   }
 });
 

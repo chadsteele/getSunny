@@ -12,6 +12,7 @@ import { availableSessionPaths, earliestIncompletePriorSession, isLocalSessionHo
 import type { ChatMessage } from '../chat-thread-store.svelte';
 import { scheduleAnonymousSync } from '../anonymous-sync';
 import outline from '../sessions/outline';
+import { sessionDebugExpiresAt } from '../session-debug';
 
 export { availableSessionPaths, isLocalSessionHost, selectSession } from './select-session';
 export {
@@ -67,6 +68,7 @@ export function advanceCurrentSessionIfReady(
   const available = availableSessionPaths(outline, completed, now);
   const blocker = earliestIncompletePriorSession(outline, current.path, completed);
   if (blocker && !available.includes(current.path)) {
+    if (typeof window !== 'undefined' && sessionDebugExpiresAt() !== null) return undefined;
     const fallback = available.includes(blocker.path)
       ? blocker
       : outline.find((session) => session.path === available[available.length - 1]);

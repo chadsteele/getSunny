@@ -5,8 +5,7 @@ export default {
   ...base,
   reportCategory: 'skills',
   name: 'Skills',
-  description:
-    '',
+  description: '',
   path: '/Assess/Clarity/Skills',
   intro: `Welcome back!
   This session is called Skills.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?

@@ -5,8 +5,7 @@ export default {
   ...base,
   reportCategory: 'partnerships',
   name: 'Partnership',
-  description:
-    '',
+  description: '',
   path: '/Assess/Clarity/Partnership',
   intro: `Welcome back!
   This session is called Partnership.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?

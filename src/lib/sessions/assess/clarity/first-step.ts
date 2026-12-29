@@ -5,8 +5,7 @@ export default {
   ...base,
   reportCategory: 'dreams',
   name: 'First Step',
-  description:
-    '',
+  description: '',
   path: '/Assess/Clarity/First-Step',
   intro: `Welcome back!
   This session is called First Step. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?

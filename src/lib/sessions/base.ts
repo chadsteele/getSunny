@@ -105,6 +105,50 @@ export interface SessionReportData {
     commitment: string;
     action: string;
   }>;
+  dramas: Array<{
+    timestamp: string;
+    situations: string[];
+    emotions: string[];
+    facts: string[];
+    beliefs: string[];
+    pattern: string;
+    action: string;
+  }>;
+  traumas: Array<{
+    timestamp: string;
+    experience: string;
+    emotions: string[];
+    beliefs: string[];
+    protection: string;
+    safeBelief: string;
+    action: string;
+  }>;
+  ironies: Array<{
+    timestamp: string;
+    desiredOutcome: string;
+    contradiction: string;
+    oldBelief: string;
+    gain: string;
+    replacementBelief: string;
+    action: string;
+  }>;
+  contexts: Array<{
+    timestamp: string;
+    belief: string;
+    triggers: string[];
+    situations: string[];
+    people: string[];
+    practice: string;
+    action: string;
+  }>;
+  lucidDreams: Array<{
+    timestamp: string;
+    belief: string;
+    scene: string;
+    sensoryDetails: string[];
+    desiredResponse: string;
+    nighttimePractice: string;
+  }>;
 }
 
 export type SessionReportCategory = keyof SessionReportData;
@@ -209,6 +253,50 @@ export const sessionReportTemplates: {
     commitment: '',
     action: '',
   },
+  dramas: {
+    timestamp: '',
+    situations: [],
+    emotions: [],
+    facts: [],
+    beliefs: [],
+    pattern: '',
+    action: '',
+  },
+  traumas: {
+    timestamp: '',
+    experience: '',
+    emotions: [],
+    beliefs: [],
+    protection: '',
+    safeBelief: '',
+    action: '',
+  },
+  ironies: {
+    timestamp: '',
+    desiredOutcome: '',
+    contradiction: '',
+    oldBelief: '',
+    gain: '',
+    replacementBelief: '',
+    action: '',
+  },
+  contexts: {
+    timestamp: '',
+    belief: '',
+    triggers: [],
+    situations: [],
+    people: [],
+    practice: '',
+    action: '',
+  },
+  lucidDreams: {
+    timestamp: '',
+    belief: '',
+    scene: '',
+    sensoryDetails: [],
+    desiredResponse: '',
+    nighttimePractice: '',
+  },
 };
 
 export interface BaseSession {
@@ -245,6 +333,11 @@ export default {
     prosperity: [],
     forgiveness: [],
     integrity: [],
+    dramas: [],
+    traumas: [],
+    ironies: [],
+    contexts: [],
+    lucidDreams: [],
   } satisfies SessionReportData,
 
   role: `
@@ -268,6 +361,8 @@ Help the user articulate detailed answers, including measurable details and spec
 `,
 
   rules: `Ask one type of question at a time; multiple items of that type may be requested together. Address one stage at a time without revealing later stages.
+
+  Don't ask yes/no questions; instead, ask open-ended questions that encourage detailed responses.  When asking for the rating, prompt the user to explain their reasoning and provide context for their answer.
 
 Before each reply, assess whether the user's own words meet the current session objectives. Acknowledge completed answers and advance; otherwise probe for what is missing rather than repeating an answered question. Be flexible about form, such as nicknames or phrasing, but honor the session's specific criteria. Never count your own paraphrases toward the user's word count or criteria. If the user is stuck, offer an example or reframe without lowering the bar.
 
