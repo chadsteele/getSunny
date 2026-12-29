@@ -49,35 +49,26 @@ export function nextSessionIfReady(
 
 export function availableSessionPaths(
   outline: readonly BabyStep[],
-  startedPaths: readonly string[],
-  selectedPath: string,
   completedEnds: ReadonlyMap<string, string>,
   now: Date,
-  hostname: string,
 ): string[] {
   if (outline.length === 0) throw new Error('The session outline is empty.');
   if (!Number.isFinite(now.getTime())) throw new RangeError('Invalid session start time.');
-  const selectedIndex = outline.findIndex((session) => session.path === selectedPath);
-  if (selectedIndex < 0) throw new Error('The current session is not in the outline.');
-  if (isLocalSessionHost(hostname)) {
-    return outline.map((session) => session.path);
-  }
+  const completed = outline.filter((session) => completedEnds.has(session.path));
+  if (completed.length === 0) return [outline[0].path];
 
-  let currentIndex = Math.max(
-    selectedIndex,
-    ...outline.map((session, index) => (startedPaths.includes(session.path) ? index : 0)),
-  );
-  while (currentIndex < outline.length - 1) {
-    const completedAt = completedEnds.get(outline[currentIndex].path);
-    if (completedAt === undefined) break;
+  const lastCompleted = completed[completed.length - 1];
+  const next = outline[outline.indexOf(lastCompleted) + 1];
+  if (next) {
+    const completedAt = completedEnds.get(lastCompleted.path);
+    if (completedAt === undefined) throw new Error('Missing session completion time.');
     const previousSessionEnd = new Date(completedAt);
     if (!Number.isFinite(previousSessionEnd.getTime())) {
       throw new RangeError('Invalid session completion time.');
     }
-    if (!outline[currentIndex + 1].condition({ sessionStart: now, previousSessionEnd })) break;
-    currentIndex++;
+    if (next.condition({ sessionStart: now, previousSessionEnd })) completed.push(next);
   }
-  return outline.slice(0, currentIndex + 1).map((session) => session.path);
+  return completed.map((session) => session.path);
 }
 
 export function selectSession(

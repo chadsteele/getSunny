@@ -8,7 +8,7 @@ import {
   shouldRestartSession,
 } from './session-storage';
 import { completedSessionEnds, hasRatedReportSince } from './reports';
-import { earliestIncompletePriorSession, isLocalSessionHost, nextSessionIfReady } from './select-session';
+import { availableSessionPaths, earliestIncompletePriorSession, isLocalSessionHost, nextSessionIfReady } from './select-session';
 import type { ChatMessage } from '../chat-thread-store.svelte';
 import { scheduleAnonymousSync } from '../anonymous-sync';
 import outline from '../sessions/outline';
@@ -64,13 +64,18 @@ export function advanceCurrentSessionIfReady(
   if (expectedCurrentPath !== undefined && current.path !== expectedCurrentPath) return undefined;
   if (typeof window !== 'undefined' && isLocalSessionHost(window.location.hostname)) return undefined;
   const completed = completedSessionEnds(now);
+  const available = availableSessionPaths(outline, completed, now);
   const blocker = earliestIncompletePriorSession(outline, current.path, completed);
-  if (blocker) {
-    selectSessionForChat(blocker, false);
-    return { session: blocker, blockedBy: blocker };
+  if (blocker && !available.includes(current.path)) {
+    const fallback = available.includes(blocker.path)
+      ? blocker
+      : outline.find((session) => session.path === available[available.length - 1]);
+    if (!fallback) throw new Error('No available session found.');
+    selectSessionForChat(fallback, false);
+    return fallback === blocker ? { session: fallback, blockedBy: blocker } : { session: fallback };
   }
   const next = nextSessionIfReady(outline, current.path, completed, now);
-  if (!next) return undefined;
+  if (!next || !available.includes(next.path)) return undefined;
   selectSessionForChat(next, false);
   return { session: next };
 }

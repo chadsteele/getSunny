@@ -276,50 +276,37 @@ test('advances only when the current and all prior sessions are complete and the
   );
 });
 
-test('only enables reached sessions and the next session after the 18-hour wait', () => {
+test('enables completed sessions and the next session after the 18-hour wait', () => {
   const end = '2026-01-01T10:00:00Z';
   const completed = new Map([[steps[0].path, end]]);
-  const available = (
-    now,
-    started = [],
-    selected = steps[0].path,
-    reports = completed,
-    host = 'sunny.example',
-  ) => availableSessionPaths(steps, started, selected, reports, new Date(now), host);
+  const available = (now, reports = completed) =>
+    availableSessionPaths(steps, reports, new Date(now));
   assert.deepEqual(available('2026-01-02T03:59:59.999Z'), [steps[0].path]);
   assert.deepEqual(available('2026-01-02T04:00:00.000Z'), [steps[0].path, steps[1].path]);
   const twoCompleted = new Map([
     [steps[0].path, end],
     [steps[1].path, '2026-01-02T10:00:00Z'],
   ]);
-  assert.deepEqual(available('2026-01-03T03:59:59.999Z', [], steps[0].path, twoCompleted), [
+  assert.deepEqual(available('2026-01-03T03:59:59.999Z', twoCompleted), [
     steps[0].path,
     steps[1].path,
   ]);
   assert.deepEqual(
-    available('2026-01-03T04:00:00.000Z', [], steps[0].path, twoCompleted),
+    available('2026-01-03T04:00:00.000Z', twoCompleted),
     steps.slice(0, 3).map((session) => session.path),
   );
-  assert.deepEqual(available('2026-01-03T00:00:00Z', [], steps[0].path, new Map()), [
-    steps[0].path,
+  assert.deepEqual(available('2026-01-03T00:00:00Z', new Map()), [steps[0].path]);
+
+  const gaps = new Map([[steps[2].path, end], [steps[0].path, '2026-01-02T10:00:00Z']]);
+  assert.deepEqual(available('2026-01-02T03:59:59.999Z', gaps), [steps[0].path, steps[2].path]);
+  assert.deepEqual(available('2026-01-02T04:00:00Z', gaps), [
+    steps[0].path, steps[2].path, steps[3].path,
   ]);
   assert.deepEqual(
-    available('2026-01-03T00:00:00Z', [steps[2].path], steps[0].path, new Map()),
-    steps.slice(0, 3).map((session) => session.path),
+    available('2026-01-03T00:00:00Z', new Map([[steps.at(-1).path, end]])),
+    [steps.at(-1).path],
   );
-  assert.deepEqual(
-    available('2026-01-03T00:00:00Z', [], steps[2].path, new Map()),
-    steps.slice(0, 3).map((session) => session.path),
-  );
-  for (const host of ['localhost', '127.0.0.1', '[::1]']) {
-    assert.equal(
-      available('2026-01-01T10:00:00Z', [], steps[0].path, new Map(), host).length,
-      steps.length,
-    );
-  }
-  assert.equal(
-    available('2026-01-01T10:00:00Z', [], steps[0].path, new Map(), 'localhost.example').length,
-    1,
-  );
-  assert.throws(() => available('2026-01-03T00:00:00Z', [], '/missing'), /not in the outline/);
+  assert.throws(() => available('bad'), /Invalid session start time/);
+  assert.throws(() => available('2026-01-03T00:00:00Z', new Map([[steps[0].path, 'bad']])), /Invalid session completion time/);
+  assert.throws(() => availableSessionPaths([], new Map(), new Date()), /outline is empty/);
 });

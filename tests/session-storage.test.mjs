@@ -98,11 +98,28 @@ test('advances the saved current session after every prior rated report and its 
     JSON.stringify([{ ...entries[1], path: outline[3].path }]),
   );
   selectSessionForChat(outline[3], false);
-  const blocked = advanceCurrentSessionIfReady(
-    new Date('2026-01-02T04:30:00Z'),
-    outline[3].path,
+  assert.equal(
+    advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z'), outline[3].path),
+    undefined,
   );
-  assert.equal(blocked.blockedBy.path, outline[0].path);
+  assert.equal(currentSession().path, outline[3].path);
+  selectSessionForChat(outline[4], false);
+  assert.equal(
+    advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z'), outline[4].path),
+    undefined,
+  );
+  assert.equal(currentSession().path, outline[4].path);
+  selectSessionForChat(outline[6], false);
+  const fallback = advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z'), outline[6].path);
+  assert.equal(fallback.session.path, outline[4].path);
+  assert.equal(currentSession().path, outline[4].path);
+
+  local.set('sunny-session-reports', JSON.stringify([entries[0], { ...entries[1], path: outline[2].path }]));
+  selectSessionForChat(outline[0], false);
+  assert.equal(
+    advanceCurrentSessionIfReady(new Date('2026-01-02T04:30:00Z'), outline[0].path),
+    undefined,
+  );
   assert.equal(currentSession().path, outline[0].path);
 
   local.set('sunny-session-reports', JSON.stringify(entries));

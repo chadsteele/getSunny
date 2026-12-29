@@ -31,8 +31,8 @@
   let signInCheck = 0;
 
   function isEnabled(session: BabyStep) {
-    // const localHost = isLocalSessionHost(window.location.hostname);
-    // if (localHost) return true;
+    const debug = window.location.search.includes('debug');
+    if ( debug) return true;
    console.log({ path:session.path, available: ""+available });
     return available.includes(session.path);
   }
@@ -57,13 +57,11 @@
   function refreshSessions() {
     const now = new Date();
     const startedPaths = outline.filter(hasSessionHistory).map((session) => session.path);
+    currentSession(); // Validate the saved selection before loading availability.
     const paths = availableSessionPaths(
       outline,
-      startedPaths,
-      currentSession().path,
       completedSessionEnds(now),
       now,
-      window.location.hostname,
     );
     started = startedPaths;
     available = paths;
