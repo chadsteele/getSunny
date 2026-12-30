@@ -24,7 +24,8 @@ export async function verifySignInCode(methodId: string, code: string): Promise<
   const response = await fetch(new URL('/api/auth/session', masterMoneyUrl()), {
     method: 'POST',
     credentials: 'include',
-    headers: { Authorization: `Bearer ${token}` },
+    // MasterMoney's CSRF guard rejects cross-origin POSTs without a JSON content type.
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   });
   if (!response.ok)
     throw new Error(`Unable to establish shared sign-in (HTTP ${response.status}).`);

@@ -70,6 +70,7 @@ test('sign-in sends and verifies email codes before establishing a verified shar
     assert.equal(calls[2][1], '/api/auth/session');
     assert.equal(calls[2][2].credentials, 'include');
     assert.equal(calls[2][2].headers.Authorization, 'Bearer test-token');
+    assert.equal(calls[2][2].headers['Content-Type'], 'application/json');
     assert.equal(calls[3][1], '/api/session-status');
     const fetchesBeforeInvalidCode = calls.filter(([action]) => action === 'fetch').length;
     await assert.rejects(verifySignInCode('method-1', 'bad'), /Invalid code/);
