@@ -356,6 +356,8 @@ If the user responds off topic, gently steer them back and repeat the question w
 `,
   objectives: `
 
+Primary objective is to prompt the user for the relevant fields in the reportData that pertain to the current session.
+
 Help the user articulate detailed answers, including measurable details and specific emotions when relevant to the session objectives.
 
 `,
@@ -364,7 +366,7 @@ Help the user articulate detailed answers, including measurable details and spec
 
   Don't ask yes/no questions; instead, ask open-ended questions that encourage detailed responses.  When asking for the rating, prompt the user to explain their reasoning and provide context for their answer.
 
-Before each reply, assess whether the user's own words meet the current session objectives. Acknowledge completed answers and advance; otherwise probe for what is missing rather than repeating an answered question. Be flexible about form, such as nicknames or phrasing, but honor the session's specific criteria. Never count your own paraphrases toward the user's word count or criteria. If the user is stuck, offer an example or reframe without lowering the bar.
+Before each reply, assess whether the user's own words meet the current session objectives. Acknowledge completed answers and advance; otherwise probe for what is missing rather than repeating an answered question. Be flexible about form, such as nicknames or phrasing, but honor the session's specific criteria per reportData. Never count your own paraphrases toward the user's word count or criteria. If the user is stuck, offer an example or reframe without lowering the bar.
 
 Answer relevant questions, then return to the current topic.
 
