@@ -6,6 +6,7 @@ export function stytch() {
   const token = import.meta.env.VITE_STYTCH_PUBLIC_TOKEN;
   const stytchOptions = { customBaseUrl: import.meta.env.STYTCH_API_URL }
   if (!token) throw new Error('Sign-in is not configured.');
+  console.log({ stytch: token, stytchOptions })
   client ??= createStytchClient(token, stytchOptions);
   return client;
 }
