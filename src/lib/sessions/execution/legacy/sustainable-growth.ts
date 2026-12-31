@@ -7,6 +7,7 @@ export default {
   name: 'Sustainable Growth',
   description: 'Grow in ways that can be sustained by the people and systems that come after you.',
   path: '/Execution/Legacy/Sustainable-Growth',
+  openingRequest: 'If your big dream grew ten times bigger, what might break first?',
   intro: `Welcome back!
   This session is called Sustainable Growth. Last time you designed a system and chose a part of it to set up. Now let's make sure what you build can keep growing without using people up, including you. How did the setup go?
   

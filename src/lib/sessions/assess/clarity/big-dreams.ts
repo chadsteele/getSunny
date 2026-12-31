@@ -8,6 +8,7 @@ export default {
   description:
     'You name the life you are actually investing in—the specific returns you want your money, time, and attention to produce.',
   path: '/Assess/Clarity/Big-Dreams',
+  openingRequest: 'What is your big dream?',
   intro: `Hi.  My name is Sunny.  
 
   I'm excited to guide you through the Mastering Money NeuroRecursion process. 

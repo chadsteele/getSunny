@@ -7,6 +7,7 @@ export default {
   name: 'Lucid Dreaming',
   description: 'Practice new beliefs, instincts, and emotional freedom before sleep.',
   path: '/Create/Freedom/Lucid-Dreaming',
+  openingRequest: 'What concern would you like to explore through a dream?',
   intro: `Welcome back! This session is called Lucid Dreaming.
 
   Last time you chose a real situation to practice your new belief in. Now we take that practice into your sleep, where limbic loops harden and soften. How did the practice go?

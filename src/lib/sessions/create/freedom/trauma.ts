@@ -7,6 +7,7 @@ export default {
   name: 'Trauma',
   description: 'Transform unresolved experiences into safer beliefs and instincts.',
   path: '/Create/Freedom/Trauma',
+  openingRequest: 'What experience, if any, would you feel comfortable exploring today?',
   intro: `Welcome back! This session is called Trauma.
 
   Last time you named a drama that keeps repeating and set out to catch it in action. Patterns like that often began as a way to protect you. Did you catch it, and what happened?

@@ -5,8 +5,9 @@ export default {
   ...base,
   reportCategory: 'dreams',
   name: 'First Step',
-  description: '',
+  description: 'Review your big dream and choose a concrete action toward it.',
   path: '/Assess/Clarity/First-Step',
+  openingRequest: 'What progress have you made toward your big dream?',
   intro: `Welcome back!
   This session is called First Step. Last time you named your big dream and chose one baby step. A dream starts becoming real when you act on it. Tell me about that baby step. If you haven't done it yet, can you do it now, or would you rather come back tomorrow?
   

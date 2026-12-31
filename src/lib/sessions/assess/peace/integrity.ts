@@ -8,6 +8,7 @@ export default {
   description:
     'Identify your values and explore how to align your choices and commitments with them.',
   path: '/Assess/Peace/Integrity',
+  openingRequest: 'What commitments or situations in your peace plan need your attention?',
   intro: `Welcome back! This session is called Integrity.
 
   Last time you worked on for giving and chose a step toward it. Peace also depends on keeping your own word, so this is about owning your side. How did your for giving step go?

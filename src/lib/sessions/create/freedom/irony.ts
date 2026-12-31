@@ -7,6 +7,7 @@ export default {
   name: 'Irony',
   description: 'Recognize the contradictions keeping old beliefs in control.',
   path: '/Create/Freedom/Irony',
+  openingRequest: 'Where do your repeated actions seem to conflict with what you want?',
   intro: `Welcome back! This session is called Irony.
 
   Last time you found what an old reaction was protecting and chose a new response. The irony is that protection can block the very thing you want. How did your new response go?

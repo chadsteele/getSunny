@@ -8,6 +8,7 @@ export default {
   description:
     "Prosper in proximity to people who stretch your sense of what's possible and hold you to it.",
   path: '/Execution/Prosperity/Community',
+  openingRequest: 'Which communities would you like your big dream to benefit?',
   intro: `Welcome back!
   This session is called Community. Last time you chose an asset to build and an action to start building it. Nobody prospers in isolation, so let's look at who surrounds you and who you're here for. How did that action go?
   

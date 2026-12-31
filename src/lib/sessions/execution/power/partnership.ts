@@ -8,6 +8,7 @@ export default {
   description:
     'Share stakes and accountability; the strongest capacity is built between people, not alone.',
   path: '/Execution/Power/Partnership',
+  openingRequest: 'What significant partnerships have shaped your life?',
   intro: `Welcome back!
   This session is called Partnership. Last time you found your leverage and chose an action to set it in motion. The strongest leverage is built between people, not alone. How did that action go?
   

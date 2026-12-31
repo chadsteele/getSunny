@@ -8,7 +8,7 @@ Choose **Settings → Speech recognition** to use Deepgram Nova-3, OpenAI GPT-4o
 
 Choose **Settings → Speech synthesis** for OpenAI GPT-4o mini TTS (the default), Deepgram Aura-2 Thalia, or browser speech synthesis. The selection is saved in this browser and applies to newly queued sentences. Browser speech depends on the browser and its available voices, and may use a remote service; unsupported browsers report an error. Browser speech uses a simulated visualizer pulse and is not included in the audio cache. [`tts.ts`](./src/lib/tts.ts) selects the synthesis approach. Remote audio is prefetched independently of ordered playback and cached separately for each provider. The current OpenAI TTS model is deprecated and scheduled for shutdown on January 6, 2027; OpenAI's replacement requires a Realtime API migration.
 
-The current session's `intro` is the spoken opening, and its prompt and instruction fields supply the conversation system prompt sent with Venice requests. The first outline entry is selected initially.
+The current session's `intro` guides the spoken opening, followed by its `openingRequest` question. Its prompt and instruction fields supply the conversation system prompt sent with Venice requests. The first outline entry is selected initially.
 
 [`outline.ts`](./src/lib/sessions/outline.ts) collects the individual baby-step definitions in order, organized as `step/phase/name.ts` using lowercase, hyphenated names. Each definition has a condition accepting `sessionStart` and `previousSessionEnd` as `Date` values (or `null` for the first session). The shared condition requires at least 18 hours between the previous session's end and the new session's start.
 
@@ -40,6 +40,9 @@ Sunny also generates reports automatically after every 10 completed user turns, 
 with no transcribed speech, and when the microphone is muted at the end of a conversation.
 Automatic reports use the latest saved report plus only chat messages created after that report
 as context for future Venice requests, reducing the conversation history sent to the model.
+Each outlined session has a structured report category and its own objectives in the report request.
+Structured data from the selected prior report is carried forward, with the current session's
+latest data taking precedence. Reports also summarize objectives that lack dedicated fields.
 The full chat remains saved locally and no older messages are deleted by report compaction.
 
 Reports include `totalTimeSeconds` (elapsed time between the first and last visible messages of the current baby-step chat, including pauses and time away), `totalTokens` (input plus output), and `totalEstimatedCostUsd`. Time is `null` when either timestamp is unavailable or out of order. Restarting clears the visible chat and starts a new elapsed-time span; usage and cost totals continue to include all recorded requests for the baby step, including prior restarts. Token and cost totals may be estimated or incomplete, as indicated by the usage details below.

@@ -7,6 +7,7 @@ export default {
   name: 'Experience',
   description: 'Build confidence through imagined experience of your worst financial fear.',
   path: '/Create/Confidence/Experience',
+  openingRequest: 'What financial concern would you like to explore today?',
   intro: `Welcome back! This session is called Experience.
 
   Last time you set up a dream to have on purpose. Whatever you remember of it, write it in your journal. You've been loosening old loops to create freedom, and now we build confidence on top of it.

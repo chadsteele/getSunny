@@ -5,8 +5,9 @@ export default {
   ...base,
   reportCategory: 'futures',
   name: 'Opportunity Cost',
-  description: '',
+  description: 'Explore the cost of leaving your dream unrealized and choose a next step.',
   path: '/Assess/Clarity/Future-Opportunity-Cost',
+  openingRequest: 'What future do you see if you do not pursue your big dream?',
   intro: `Welcome back!
   This session is called Opportunity Cost. Last time you celebrated progress and pictured how it changes your future and the lives of others. Now let's look at the other road, the future where nothing changes. First, how did your next baby step go?
   

@@ -8,6 +8,7 @@ export default {
   description:
     'Design repeatable structures that make the new you and new life the default, not the exception.',
   path: '/Execution/Prosperity/Systems',
+  openingRequest: 'What would an ordinary day look like in the life you are building?',
   intro: `Welcome back!
   This session is called Systems. Last time you looked at your communities and chose an action among them. A good day is a start, and a good system makes good days normal. How did that action go?
   

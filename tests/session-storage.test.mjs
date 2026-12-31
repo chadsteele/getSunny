@@ -405,15 +405,15 @@ test('assembles session prompt sections and validates missing prompt text', asyn
     prompt: `${prompt}\n\nRole:\n\n${role}\n\nProcess:\n\n${process}\n\nObjectives:\n\n${objectives}\n\nRules:\n\n${rules}`,
   });
   assert.ok(objectives.startsWith(parent.objectives));
-  assert.match(sessionPrompts(outline[0]).prompt, /The dream — measurable and detailed/);
+  assert.match(sessionPrompts(outline[0]).prompt, /3\+ Measurable Objectives/);
 
   for (const session of outline.slice(1)) {
     assert.equal(session.role, role);
-    assert.ok(process.startsWith(session.process));
-    assert.equal(session.rules, rules);
+    assert.ok(session.process.startsWith(parent.process));
+    assert.ok(session.rules.startsWith(parent.rules));
     assert.equal(
       sessionPrompts(session).prompt,
-      `${session.prompt}\n\nRole:\n\n${role}\n\nProcess:\n\n${session.process}\n\nObjectives:\n\n${session.objectives}\n\nRules:\n\n${rules}`,
+      `${session.prompt}\n\nRole:\n\n${session.role}\n\nProcess:\n\n${session.process}\n\nObjectives:\n\n${session.objectives}\n\nRules:\n\n${session.rules}`,
     );
   }
   assert.ok(!prompt.includes('undefined'));

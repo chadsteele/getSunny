@@ -92,3 +92,10 @@ export function openingPrompt(
     return value;
   });
 }
+
+export function completeOpening(opening: string, session: BabyStep): string {
+  if (!session.openingRequest?.trim()) {
+    throw new Error('The session opening request is not configured.');
+  }
+  return `${opening.trim()}\n\n${session.openingRequest.trim()}`;
+}

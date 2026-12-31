@@ -192,6 +192,51 @@ test('Create sessions have structured reports', async () => {
   }
 });
 
+test('every outlined session has report guidance and carries prior structured data forward', async () => {
+  const { reportSystemPromptForSession, reportDataForSession, reportDataContext, mergeSessionReportData } =
+    await server.ssrLoadModule('/src/lib/session-report.ts');
+  const { sessionReportTemplates } = await server.ssrLoadModule('/src/lib/sessions/base.ts');
+  for (const [category, fields] of Object.entries({
+    futures: ['progress', 'worldCost'],
+    skills: ['practice'],
+    habits: ['action'],
+    lucidDreams: ['concern', 'dreamPlot'],
+    experiences: ['action'],
+    comforts: ['action'],
+    controls: ['action'],
+  })) {
+    for (const field of fields) assert.ok(Object.hasOwn(sessionReportTemplates[category], field));
+  }
+  let data;
+  for (const session of outline) {
+    const category = session.reportCategory;
+    const template = sessionReportTemplates[category];
+    assert.ok(template, `missing report template for ${session.path}`);
+    const prompt = reportSystemPromptForSession(session);
+    assert.ok(prompt.includes(JSON.stringify(template)));
+    assert.ok(prompt.includes(JSON.stringify(session.objectives)));
+    const priorData = data;
+    const currentData = { [category]: [{ ...template, timestamp: '' }] };
+    const update = reportDataForSession({ reportData: currentData }, session);
+    data = mergeSessionReportData(reportDataContext(priorData, undefined), update, '2026-01-02T00:00:00Z');
+    for (const key of Object.keys(priorData ?? {})) {
+      if (key !== category) assert.deepEqual(data[key], priorData[key]);
+    }
+    assert.equal(data[category][0].timestamp, '2026-01-02T00:00:00Z');
+    assert.throws(() => reportDataForSession({}, session), /missing/);
+    assert.throws(() => reportDataForSession({ reportData: { [category]: [] } }, session), /missing/);
+    assert.throws(() => reportDataForSession({ reportData: { [category]: [null] } }, session), /missing/);
+    assert.throws(
+      () => reportDataForSession({ reportData: { [category]: [{}], unexpected: [] } }, session),
+      /missing/,
+    );
+  }
+  assert.deepEqual(
+    reportDataContext({ dreams: [{ dream: 'previous' }] }, { dreams: [{ dream: 'current' }] }),
+    { dreams: [{ dream: 'current' }] },
+  );
+});
+
 test('keeps only safe reports from before a repaired reply', () => {
   memory.clear();
   const path = outline[0].path;

@@ -5,8 +5,9 @@ export default {
   ...base,
   reportCategory: 'habits',
   name: 'Habits',
-  description: '',
+  description: 'Identify habits to start or stop as you work toward your dream.',
   path: '/Assess/Clarity/Habits',
+  openingRequest: 'What habits would support you in achieving your dream?',
   intro: `Welcome back!
   This session is called Habits. Last time you took stock of your skills and picked one to practice. Skills only stick when habits carry them. Did you practice your skill, and what did you notice?
   

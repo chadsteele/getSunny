@@ -8,6 +8,7 @@ export default {
   description:
     'Multiply your impact by aligning tools, relationships, and timing so effort compounds instead of dissipating.',
   path: '/Execution/Power/Leverage',
+  openingRequest: 'Where does your effort seem to disappear without building lasting progress?',
   intro: `Welcome back!
   This session is called Leverage. In your imagination you've survived losing everything and being judged by everyone. Now it's time to turn that confidence into action, and to make your effort count more than once. Last time you chose an action that other people's judgment couldn't stop. How did it go?
   

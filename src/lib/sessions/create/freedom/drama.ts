@@ -7,6 +7,7 @@ export default {
   name: 'Drama',
   description: 'Identify the dramatic patterns that keep past limbic loops active.',
   path: '/Create/Freedom/Drama',
+  openingRequest: 'What situation or pattern seems to keep repeating in your life?',
   intro: `Welcome back! This session is called Drama.
 ${base.intro}
   We begin with the dramas that keep repeating. First, last time you committed to cleaning up a breakdown. How did that go?

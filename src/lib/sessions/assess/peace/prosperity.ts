@@ -8,6 +8,7 @@ export default {
   description:
     'Explore what prosperity and financial freedom mean to you and the beliefs that shape your choices.',
   path: '/Assess/Peace/Prosperity',
+  openingRequest: 'What situations or relationships are disturbing your peace?',
   intro: `Welcome back! This session is called Prosperity.
 
   Last time you chose a habit to start. You now have a dream, the skills, and the habits to chase it, but none of that feels like prosperity without peace. How did your new habit go?

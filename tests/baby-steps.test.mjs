@@ -12,6 +12,7 @@ let sessionContext;
 let messagesSinceReport;
 let reportContext;
 let openingPrompt;
+let completeOpening;
 let nextSessionIfReady;
 
 before(async () => {
@@ -26,7 +27,7 @@ before(async () => {
   ({ selectSession, availableSessionPaths, nextSessionIfReady } = await server.ssrLoadModule(
     '/src/lib/session-manager/select-session.ts',
   ));
-  ({ sessionContext, messagesSinceReport, reportContext, openingPrompt } = await server.ssrLoadModule(
+  ({ sessionContext, messagesSinceReport, reportContext, openingPrompt, completeOpening } = await server.ssrLoadModule(
     '/src/lib/session-context.ts',
   ));
 });
@@ -35,19 +36,22 @@ after(async () => {
   await server?.close();
 });
 
-test('outline exports every baby step with a matching file and a distinct prompt', async () => {
-  assert.equal(steps.length, 35);
+test('outline exports every baby step with a matching file and distinct objectives', async () => {
   const directory = new URL('../src/lib/sessions/', import.meta.url);
   const expectedFiles = steps.map(
     ({ step, phase, path }) =>
       `${step.toLowerCase()}/${phase.toLowerCase()}/${path.split('/').at(-1).toLowerCase()}.ts`,
   );
-  assert.equal(new Set(expectedFiles).size, 35);
-  assert.equal(new Set(steps.map(({ prompt }) => prompt)).size, 35);
+  assert.equal(new Set(expectedFiles).size, steps.length);
+  assert.equal(new Set(steps.map(({ objectives }) => objectives)).size, steps.length);
   for (const step of steps) {
     assert.ok([step.prompt, step.role, step.process, step.rules].some((text) => text?.trim()));
     assert.ok(step.intro.trim());
     assert.ok(step.intro.toLowerCase().includes(step.name.toLowerCase()));
+    assert.ok(step.description.trim(), `${step.path} needs a description`);
+    assert.ok(step.objectives.trim(), `${step.path} needs objectives`);
+    assert.match(step.openingRequest, /\?$/, `${step.path} needs an opening question`);
+    assert.equal(completeOpening('Welcome.', step), `Welcome.\n\n${step.openingRequest}`);
     assert.equal(step.condition, condition);
     assert.equal('order' in step, false);
   }
@@ -57,6 +61,7 @@ test('outline exports every baby step with a matching file and a distinct prompt
     (file) => file.endsWith('.ts') && file.includes('/') && !file.endsWith('/base.ts'),
   );
   assert.deepEqual(definitions.sort(), expectedFiles.sort());
+  assert.throws(() => completeOpening('Welcome.', { ...steps[0], openingRequest: ' ' }), /opening request/);
 });
 
 test('opening includes remaining session fields, including new fields, without repeating context', () => {

@@ -7,6 +7,7 @@ export default {
   name: 'Comfort',
   description: 'Get comfortable being uncomfortable by imagining success and then losing it all.',
   path: '/Create/Confidence/Comfort',
+  openingRequest: 'What would your life look like if your dreams came true?',
   intro: `Welcome back! This session is called Comfort.
 
   How'd it go? Do you remember the outrageous nightmare you invented last time, and did you try something that scares you? It's okay to pause and do it again tonight. Reinforce.

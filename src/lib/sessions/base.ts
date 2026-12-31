@@ -33,6 +33,8 @@ export interface SessionReportData {
     yours: string;
     theirs: string;
     babysteps: string[];
+    progress: string;
+    worldCost: string;
   }>;
   skills: Array<{
     timestamp: string;
@@ -40,12 +42,14 @@ export interface SessionReportData {
     good: string[];
     bad: string[];
     delegated: string[];
+    practice: string;
   }>;
   habits: Array<{
     timestamp: string;
     good: string[];
     bad: string[];
     concerns: string[];
+    action: string;
   }>;
   partnerships: Array<{
     timestamp: string;
@@ -160,8 +164,10 @@ export interface SessionReportData {
   }>;
   lucidDreams: Array<{
     timestamp: string;
+    concern: string;
     belief: string;
     scene: string;
+    dreamPlot: string;
     sensoryDetails: string[];
     desiredResponse: string;
     nighttimePractice: string;
@@ -171,18 +177,21 @@ export interface SessionReportData {
     story: string;
     emotions: string[];
     themes: string[];
+    action: string;
   }>;
   comforts: Array<{
     timestamp: string;
     story: string;
     emotions: string[];
     themes: string[];
+    action: string;
   }>;
   controls: Array<{
     timestamp: string;
     story: string;
     emotions: string[];
     themes: string[];
+    action: string;
   }>;
   leverages: Array<{
     timestamp: string;
@@ -262,6 +271,8 @@ export const sessionReportTemplates: {
     yours: '',
     theirs: '',
     babysteps: [],
+    progress: '',
+    worldCost: '',
   },
   skills: {
     timestamp: '',
@@ -269,12 +280,14 @@ export const sessionReportTemplates: {
     good: [],
     bad: [],
     delegated: [],
+    practice: '',
   },
   habits: {
     timestamp: '',
     good: [],
     bad: [],
     concerns: [],
+    action: '',
   },
   partnerships: {
     timestamp: '',
@@ -389,8 +402,10 @@ export const sessionReportTemplates: {
   },
   lucidDreams: {
     timestamp: '',
+    concern: '',
     belief: '',
     scene: '',
+    dreamPlot: '',
     sensoryDetails: [],
     desiredResponse: '',
     nighttimePractice: '',
@@ -400,18 +415,21 @@ export const sessionReportTemplates: {
     story: '',
     emotions: [],
     themes: [],
+    action: '',
   },
   comforts: {
     timestamp: '',
     story: '',
     emotions: [],
     themes: [],
+    action: '',
   },
   controls: {
     timestamp: '',
     story: '',
     emotions: [],
     themes: [],
+    action: '',
   },
   leverages: {
     timestamp: '',
@@ -469,6 +487,7 @@ export interface BaseSession {
   description: string;
   path: string;
   intro: string;
+  openingRequest: string;
   prompt?: string;
   role?: string;
   process?: string;

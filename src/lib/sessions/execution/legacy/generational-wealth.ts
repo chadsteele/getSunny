@@ -8,6 +8,7 @@ export default {
   description:
     'Transfer not just resources but the mindset, relationships, and structures that let the next generation compound them.',
   path: '/Execution/Legacy/Generational-Wealth',
+  openingRequest: 'Who is the next generation you want your legacy to benefit?',
   intro: `Welcome back!
   This session is called Generational Wealth, and it's the final session of your journey. Last time you chose a contribution to a conversation that can outlive you. Now let's decide what you hand to those who come next. How did your contribution go?
   

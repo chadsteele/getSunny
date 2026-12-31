@@ -7,6 +7,7 @@ export default {
   name: 'Global Conversation',
   description: 'Contribute to and shape the conversations that outlive your participation in them.',
   path: '/Execution/Legacy/Global-Conversation',
+  openingRequest: 'What conversation does your big dream belong in?',
   intro: `Welcome back!
   This session is called Global Conversation. Last time you chose a way to make your growth last. Lasting change also needs people talking about it long after you've left the room. How did that action go?
   

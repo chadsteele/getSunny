@@ -8,6 +8,7 @@ export default {
   description:
     'Build collective capability that outlasts any individual and turns coordination into a durable advantage.',
   path: '/Execution/Power/Team',
+  openingRequest: 'What leadership skills could you bring to a team pursuing your dream?',
   intro: `Welcome back!
   This session is called Team. Last time you described the partner you need and chose a step toward that partnership. A big dream takes more than partners, it takes a team you can lead. How did your partnership step go?
   

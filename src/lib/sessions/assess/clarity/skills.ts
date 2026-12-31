@@ -5,8 +5,9 @@ export default {
   ...base,
   reportCategory: 'skills',
   name: 'Skills',
-  description: '',
+  description: 'Identify skills and ways to track progress toward your dream.',
   path: '/Assess/Clarity/Skills',
+  openingRequest: 'What skills are you proud of that can help with your dream?',
   intro: `Welcome back!
   This session is called Skills. Last time you faced what waiting would cost you and the world. Skills are how you stop paying that cost. First, how did the baby step you promised go?
   

@@ -7,6 +7,7 @@ export default {
   name: 'Context',
   description: 'Create the context for freedom by placing new beliefs in lived situations.',
   path: '/Create/Freedom/Context',
+  openingRequest: 'Which new belief would you like to practice in a real situation?',
   intro: `Welcome back! This session is called Context.
 
   Last time you wrote a replacement belief and watched for the old one. A belief gets stronger when it has a real place to live. Where did the old belief show up?

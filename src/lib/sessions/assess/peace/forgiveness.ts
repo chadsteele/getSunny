@@ -8,6 +8,7 @@ export default {
   description:
     'Reflect on hurt, its effects, and what "for giving" or another path toward peace might mean to you.',
   path: '/Assess/Peace/Forgiveness',
+  openingRequest: 'What situation would you like to explore as you consider forgiveness?',
   intro: `Welcome back! This session is called For Giving.
 
   Last time you made a peace plan and put something at stake. Old hurts and grudges are often what stand between a plan and real peace. Did you take your peace action, and did you pay yourself for it?

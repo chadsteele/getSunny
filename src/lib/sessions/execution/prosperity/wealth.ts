@@ -8,6 +8,7 @@ export default {
   description:
     "Build assets and optionality that free you to become who you're becoming, not just who you've been.",
   path: '/Execution/Prosperity/Wealth',
+  openingRequest: 'Who are you becoming as you work toward your dream?',
   intro: `Welcome back!
   This session is called Wealth. Last time you stepped into the coach's role and chose how to improve your leadership. You've been building power, so now let's decide what it's meant to free you to do. How did your leadership action go?
   

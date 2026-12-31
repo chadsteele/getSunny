@@ -7,6 +7,7 @@ export default {
   name: 'Control',
   description: 'Face social judgment and the loss of agency or reputation in an absurd fiction.',
   path: '/Create/Confidence/Control',
+  openingRequest: 'How does the possibility of others judging your work affect you?',
   intro: `Welcome back! This session is called Control.
 
   Last time you chose something uncomfortable to do. If you still owe yourself that one, do it tomorrow.
