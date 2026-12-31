@@ -46,7 +46,12 @@
     spokenJsonInstruction,
   } from '../lib/llm-json';
   import { sttUsage, summarizeUsage, unknownUsage, type UsageRecord } from '../lib/usage';
-  import { transcribe, type SttCapture, type SttSetting } from '../lib/stt';
+  import {
+    trackBrowserRecognitionAttempts,
+    transcribe,
+    type SttCapture,
+    type SttSetting,
+  } from '../lib/stt';
   import type { TtsSetting } from '../lib/tts';
 
   let {
@@ -57,6 +62,7 @@
     settingsError,
     sessionNotice = '',
     signedIn,
+    onSttChange,
     onSessionProgress,
   }: {
     showingLogs: boolean;
@@ -66,6 +72,7 @@
     settingsError: string;
     sessionNotice?: string;
     signedIn: boolean;
+    onSttChange: (value: SttSetting) => boolean;
     onSessionProgress?: (
       progress: ReturnType<typeof advanceCurrentSessionIfReady>,
     ) => void;
@@ -109,7 +116,19 @@
   let microphoneGuidance = $state('');
   let playbackGuidance = $state('');
   let conversationGuidance = $state('');
+  let recognitionGuidance = $state('');
   let recoveryInProgress = false;
+
+  const browserAttempts = trackBrowserRecognitionAttempts(() => {
+    if (sttSetting !== 'browser' || !onSttChange('deepgram-nova-3')) return false;
+    recognitionGuidance =
+      'Browser speech recognition did not hear you, so Sunny switched to Deepgram. Future speech audio will be sent to Deepgram. You can change this in Settings.';
+    return true;
+  });
+
+  $effect(() => {
+    if (sttSetting !== 'deepgram-nova-3') recognitionGuidance = '';
+  });
 
   function startUsage(service: UsageRecord['service'], group: string, model?: string) {
     return chatThread.addUsage(unknownUsage(service, model), group);
@@ -429,6 +448,7 @@
   }
 
   function handleRecording(capture: SttCapture) {
+    browserAttempts.capture(capture);
     recordingPending = false;
     replaceInterruptedTurn();
     reportStatus('', 'thinking');
@@ -469,6 +489,7 @@
   }
 
   function stopConversation() {
+    browserAttempts.discard();
     resumeSunny();
     conversationVersion += 1;
     transcriptionAbort?.abort();
@@ -513,6 +534,7 @@
     microphoneMuted = !microphoneMuted;
     if (microphoneMuted) {
       recordingPending = microphone.finishRecording();
+      browserAttempts.mute(recordingPending);
       if (!recordingPending) resumeSunny();
       conversationActive = false;
       stopListening();
@@ -932,6 +954,7 @@
           [
             sessionNotice,
             conversationGuidance,
+            recognitionGuidance,
             settingsError,
             playbackGuidance,
             microphoneGuidance,
@@ -981,7 +1004,10 @@
         onCapture={handleRecording}
         onError={handleSpeechError}
         onNoSpeechTimeout={handleNoSpeechTimeout}
-        onRecordingStart={() => reportStatus('Listening')}
+        onRecordingStart={(setting) => {
+          browserAttempts.start(setting);
+          reportStatus('Listening');
+        }}
       />
     {/snippet}
   </Footer>

@@ -4,6 +4,7 @@ import {
   createSttSession,
   loadSttSetting,
   saveSttSetting,
+  trackBrowserRecognitionAttempts,
   transcribe,
 } from '../src/lib/stt.ts';
 
@@ -110,6 +111,188 @@ test('browser recognition reports unsupported browsers and forced cancellation',
   } finally {
     globalThis.window = originalWindow;
   }
+});
+
+test('browser recognition restarts after ending without text despite microphone activity', () => {
+  const originalWindow = globalThis.window;
+  let recognition;
+  globalThis.window = {
+    SpeechRecognition: class {
+      constructor() {
+        recognition = this;
+        this.starts = 0;
+      }
+      start() {
+        this.starts++;
+      }
+      stop() {}
+      abort() {}
+    },
+  };
+  const captures = [];
+  const errors = [];
+  try {
+    const session = createSttSession('browser', {}, 1800, {
+      onCapture: (capture) => captures.push(capture),
+      onError: (error) => errors.push(error),
+      onNoSpeechTimeout: () => errors.push(new Error('unexpected timeout')),
+    });
+    session.observe(0.1);
+    recognition.onerror({ error: 'no-speech' });
+    recognition.onend();
+    assert.equal(recognition.starts, 2);
+    assert.deepEqual(captures, []);
+    recognition.onresult({
+      resultIndex: 0,
+      results: [{ 0: { transcript: 'hello again' }, isFinal: true }],
+    });
+    recognition.onend();
+    assert.deepEqual(captures, [{ kind: 'browser', text: 'hello again' }]);
+    assert.deepEqual(errors, []);
+
+    const mutedSession = createSttSession('browser', {}, 1800, {
+      onCapture: (capture) => captures.push(capture),
+      onError: (error) => errors.push(error),
+      onNoSpeechTimeout: () => errors.push(new Error('unexpected timeout')),
+    });
+    mutedSession.observe(0.1);
+    assert.equal(mutedSession.finish(), true);
+    recognition.onend();
+    assert.equal(recognition.starts, 1);
+    assert.deepEqual(captures[1], { kind: 'browser', text: '' });
+    assert.deepEqual(errors, []);
+  } finally {
+    globalThis.window = originalWindow;
+  }
+});
+
+test('browser recognition reports a failed restart only once', () => {
+  const originalWindow = globalThis.window;
+  let recognition;
+  globalThis.window = {
+    SpeechRecognition: class {
+      constructor() {
+        recognition = this;
+        this.starts = 0;
+      }
+      start() {
+        if (this.starts++) throw new Error('restart failed');
+      }
+      stop() {}
+      abort() {}
+    },
+  };
+  const errors = [];
+  const captures = [];
+  try {
+    const session = createSttSession('browser', {}, 1800, {
+      onCapture: (capture) => captures.push(capture),
+      onError: (error) => errors.push(error),
+      onNoSpeechTimeout: () => errors.push(new Error('unexpected timeout')),
+    });
+    session.observe(0.1);
+    recognition.onend();
+    recognition.onend();
+    assert.equal(errors.length, 1);
+    assert.match(errors[0].message, /restart failed/);
+    assert.equal(session.finish(), false);
+    assert.deepEqual(captures, []);
+  } finally {
+    globalThis.window = originalWindow;
+  }
+});
+
+test('two muted browser attempts without transcripts switch to Deepgram persistently', () => {
+  const originalStorage = globalThis.localStorage;
+  const originalWindow = globalThis.window;
+  let saved = null;
+  let recognizer;
+  let switches = 0;
+  globalThis.localStorage = {
+    getItem: () => saved,
+    setItem: (_key, value) => (saved = value),
+  };
+  globalThis.window = {
+    SpeechRecognition: class {
+      constructor() {
+        recognizer = this;
+      }
+      start() {}
+      stop() {}
+      abort() {}
+    },
+  };
+  try {
+    const attempts = trackBrowserRecognitionAttempts(() => {
+      switches++;
+      saveSttSetting('deepgram-nova-3');
+      return true;
+    });
+    const callbacks = {
+      onCapture: (capture) => attempts.capture(capture),
+      onError: (error) => { throw error; },
+      onNoSpeechTimeout: () => { throw new Error('unexpected timeout'); },
+    };
+
+    attempts.start('browser');
+    const first = createSttSession('browser', {}, 1800, callbacks);
+    attempts.mute(first.finish());
+    first.cancel();
+    assert.equal(switches, 0);
+
+    attempts.start('browser');
+    const second = createSttSession('browser', {}, 1800, callbacks);
+    second.observe(0.1);
+    attempts.mute(second.finish());
+    assert.equal(switches, 0);
+    recognizer.onend();
+    assert.equal(switches, 1);
+    assert.equal(loadSttSetting(), 'deepgram-nova-3');
+  } finally {
+    globalThis.localStorage = originalStorage;
+    globalThis.window = originalWindow;
+  }
+});
+
+test('successful, unfinished, cancelled and remote attempts do not count as failures', () => {
+  let switches = 0;
+  const attempts = trackBrowserRecognitionAttempts(() => {
+    switches++;
+    return true;
+  });
+  attempts.start('deepgram-nova-3');
+  attempts.mute(false);
+  attempts.start('browser');
+  attempts.mute(false);
+  attempts.start('browser');
+  attempts.mute(true);
+  attempts.capture({ kind: 'browser', text: 'recognized after muting' });
+  attempts.start('browser');
+  attempts.discard();
+  attempts.mute(false);
+  attempts.start('browser');
+  attempts.capture({ kind: 'browser', text: 'recognized before muting' });
+  attempts.mute(false);
+  assert.equal(switches, 0);
+
+  attempts.start('browser');
+  attempts.mute(true);
+  assert.equal(switches, 0);
+  attempts.capture({ kind: 'browser', text: '  ' });
+  assert.equal(switches, 1);
+});
+
+test('a failed settings save is retried after another failed attempt', () => {
+  let switches = 0;
+  const attempts = trackBrowserRecognitionAttempts(() => ++switches > 1);
+  attempts.start('browser');
+  attempts.mute(false);
+  attempts.start('browser');
+  attempts.mute(false);
+  assert.equal(switches, 1);
+  attempts.start('browser');
+  attempts.mute(false);
+  assert.equal(switches, 2);
 });
 
 test('remote recording keeps the selected provider when finishing on mute', async () => {

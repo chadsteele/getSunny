@@ -30,6 +30,36 @@ export function saveSttSetting(value: SttSetting) {
   localStorage.setItem(storageKey, value);
 }
 
+export function trackBrowserRecognitionAttempts(onFallback: () => boolean) {
+  let failures = 0;
+  let attempt: { recognized: boolean; pending: boolean } | undefined;
+
+  function complete() {
+    const failed = attempt && !attempt.recognized;
+    attempt = undefined;
+    if (failed && ++failures >= 2 && onFallback()) failures = 0;
+  }
+
+  return {
+    start(setting: SttSetting) {
+      if (setting === 'browser' && !attempt) attempt = { recognized: false, pending: false };
+    },
+    capture(capture: SttCapture) {
+      if (!attempt || capture.kind !== 'browser') return;
+      if (capture.text.trim()) attempt.recognized = true;
+      if (attempt.pending) complete();
+    },
+    mute(pending: boolean) {
+      if (!attempt || attempt.pending) return;
+      if (pending) attempt.pending = true;
+      else complete();
+    },
+    discard() {
+      attempt = undefined;
+    },
+  };
+}
+
 export async function transcribe(capture: SttCapture, signal: AbortSignal) {
   if (capture.kind === 'browser') return { text: capture.text, duration: null };
   const response = await fetch(`/.netlify/functions/transcribe?provider=${capture.setting}`, {
@@ -151,12 +181,13 @@ export function createSttSession(
       callbacks.onError(new Error(`Browser speech recognition failed: ${event.error}.`));
     };
     current.onend = () => {
-      if (cancelled || failed) return;
+      if (cancelled || failed || completed) return;
       const text = (finalText + interimText).trim();
-      if (!ended && !text && !heardSpeech && performance.now() - startedAt < 60_000) {
+      if (!ended && !text && performance.now() - startedAt < 60_000) {
         try {
           current.start();
         } catch (error) {
+          failed = true;
           callbacks.onError(error);
         }
         return;
@@ -203,7 +234,7 @@ export function createSttSession(
 
   return {
     observe(level: number) {
-      if (ended || cancelled) return;
+      if (ended || cancelled || failed || completed) return;
       const now = performance.now();
       if (level >= 0.02) {
         heardSpeech = true;

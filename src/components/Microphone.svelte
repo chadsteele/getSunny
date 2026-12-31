@@ -17,7 +17,7 @@
     onCapture: (capture: SttCapture) => void;
     onError: (error: unknown) => void;
     onNoSpeechTimeout?: () => void;
-    onRecordingStart?: () => void;
+    onRecordingStart?: (setting: SttSetting) => void;
   }
 
   let {

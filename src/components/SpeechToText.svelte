@@ -10,7 +10,7 @@
     onCapture: (capture: SttCapture) => void;
     onError: (error: unknown) => void;
     onNoSpeechTimeout?: () => void;
-    onRecordingStart?: () => void;
+    onRecordingStart?: (setting: SttSetting) => void;
   }
 
   let {
@@ -44,8 +44,9 @@
     if (!active || !stream) return;
     let current: ReturnType<typeof createSttSession> | undefined;
     try {
+      const currentSetting = untrack(() => setting);
       current = createSttSession(
-        untrack(() => setting),
+        currentSetting,
         stream,
         silenceTimeoutMs,
         {
@@ -65,7 +66,7 @@
       );
       session = current;
       sessions.add(current);
-      onRecordingStart?.();
+      onRecordingStart?.(currentSetting);
     } catch (error) {
       onError(error);
     }

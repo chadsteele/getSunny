@@ -66,6 +66,19 @@
     }
   }
 
+  function updateSttSetting(value: SttSetting) {
+    try {
+      saveSttSetting(value);
+      sttSetting = value;
+      settingsError = '';
+      return true;
+    } catch (error) {
+      console.error('[Sunny] Unable to save speech recognition setting:', error);
+      settingsError = 'Unable to save speech recognition setting.';
+      return false;
+    }
+  }
+
   async function refreshSignIn() {
     const check = ++signInCheck;
     try {
@@ -144,18 +157,7 @@
       {sttSetting}
       {ttsSetting}
       settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')}
-      onSttChange={(value) => {
-        try {
-          saveSttSetting(value);
-          sttSetting = value;
-          settingsError = '';
-          return true;
-        } catch (error) {
-          console.error('[Sunny] Unable to save speech recognition setting:', error);
-          settingsError = 'Unable to save speech recognition setting.';
-          return false;
-        }
-      }}
+      onSttChange={updateSttSetting}
       onTtsChange={(value) => {
         try {
           saveTtsSetting(value);
@@ -182,6 +184,7 @@
           {session}
           {signedIn}
           {sttSetting}
+          onSttChange={updateSttSetting}
           {ttsSetting}
           settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')}
           {sessionNotice}
