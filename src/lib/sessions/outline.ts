@@ -24,6 +24,9 @@ import createTrauma from './create/freedom/trauma';
 import createIrony from './create/freedom/irony';
 import createContext from './create/freedom/context';
 import createLucidDreaming from './create/freedom/lucid-dreaming';
+import createExperience from './create/confidence/experience';
+import createComfort from './create/confidence/comfort';
+import createControl from './create/confidence/control';
 
 // 😎 EXECUTE: Turn your new identity into action and create the future.
 
@@ -53,6 +56,9 @@ export default [
   createIrony,
   createContext,
   createLucidDreaming,
+  createExperience,
+  createComfort,
+  createControl,
 
   // 😎 EXECUTE
 ];

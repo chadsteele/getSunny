@@ -15,12 +15,13 @@ The current session's `intro` is the spoken opening, and its prompt and instruct
 After Clarity, the Peace phase covers Prosperity, Forgiveness, and Integrity. Each has its own structured report category.
 The Peace report templates include peace plans, forgiveness across past, present, and future, and lessons and commitments when shared.
 The Create step includes a Freedom phase with Drama, Trauma, Irony, Context, and Lucid Dreaming sessions. Each session produces its own structured report category: dramas, traumas, ironies, contexts, and lucidDreams.
+A Confidence phase follows with Experience, Comfort, and Control sessions, reported as experiences, comforts, and controls. These sessions build deliberately graphic fiction, with limits and distress handling defined in the phase rules.
 
 The **Sessions** menu shows the outline and lets users open an enabled session. Big Dreams is available anonymously; all other sessions require sign-in. Completed sessions remain available, and a rated report saved using **Report** unlocks the session after the last completed one in outline order after the required interval from the report's last conversation timestamp. When none are completed, the first session is available. These availability rules also apply on localhost, where sessions are selected manually without automatic progression or redirects. Previously started available sessions can be continued or restarted; restarting marks existing messages deleted rather than erasing them. Each session's chat is stored separately in this browser. Availability is a browser-side navigation rule, not an authorization boundary for the underlying services.
 
 Session selection, availability, local storage, and chat initialization are managed in [`session-manager/`](./src/lib/session-manager/); the outline and session content remain in [`sessions/`](./src/lib/sessions/).
 
-Add `?debug` to enable out-of-sequence session selection in this browser for 24 hours. Use `?debug=false` to turn it off immediately. This does not bypass sign-in.
+Add `?debug` to enable out-of-sequence session selection in this browser for 24 hours. Use `?debug=false` to turn it off immediately. While enabled, sessions can also be opened without signing in.
 
 New chat messages retain their creation timestamp in saved history without displaying it in the chat. Older saved messages do not have recoverable timestamps.
 

@@ -155,24 +155,27 @@ test('Peace sessions follow Clarity and their structured reports survive storage
   }
 });
 
-test('Create Freedom sessions have structured reports', async () => {
+test('Create sessions have structured reports', async () => {
   memory.clear();
   const { reportSystemPromptForSession, mergeSessionReportData } = await server.ssrLoadModule(
     '/src/lib/session-report.ts',
   );
   const { sessionReportTemplates } = await server.ssrLoadModule('/src/lib/sessions/base.ts');
-  const freedom = outline.filter(({ step, phase }) => step === 'Create' && phase === 'Freedom');
+  const create = outline.filter(({ step }) => step === 'Create');
   assert.deepEqual(
-    freedom.map(({ path, reportCategory }) => [path, reportCategory]),
+    create.map(({ path, reportCategory }) => [path, reportCategory]),
     [
       ['/Create/Freedom/Drama', 'dramas'],
       ['/Create/Freedom/Trauma', 'traumas'],
       ['/Create/Freedom/Irony', 'ironies'],
       ['/Create/Freedom/Context', 'contexts'],
       ['/Create/Freedom/Lucid-Dreaming', 'lucidDreams'],
+      ['/Create/Confidence/Experience', 'experiences'],
+      ['/Create/Confidence/Comfort', 'comforts'],
+      ['/Create/Confidence/Control', 'controls'],
     ],
   );
-  for (const session of freedom) {
+  for (const session of create) {
     assert.ok(session.intro.includes(session.name));
     assert.ok(session.objectives.trim());
     const category = session.reportCategory;

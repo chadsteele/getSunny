@@ -149,6 +149,24 @@ export interface SessionReportData {
     desiredResponse: string;
     nighttimePractice: string;
   }>;
+  experiences: Array<{
+    timestamp: string;
+    story: string;
+    emotions: string[];
+    themes: string[];
+  }>;
+  comforts: Array<{
+    timestamp: string;
+    story: string;
+    emotions: string[];
+    themes: string[];
+  }>;
+  controls: Array<{
+    timestamp: string;
+    story: string;
+    emotions: string[];
+    themes: string[];
+  }>;
 }
 
 export type SessionReportCategory = keyof SessionReportData;
@@ -297,6 +315,24 @@ export const sessionReportTemplates: {
     desiredResponse: '',
     nighttimePractice: '',
   },
+  experiences: {
+    timestamp: '',
+    story: '',
+    emotions: [],
+    themes: [],
+  },
+  comforts: {
+    timestamp: '',
+    story: '',
+    emotions: [],
+    themes: [],
+  },
+  controls: {
+    timestamp: '',
+    story: '',
+    emotions: [],
+    themes: [],
+  },
 };
 
 export interface BaseSession {
@@ -338,6 +374,9 @@ export default {
     ironies: [],
     contexts: [],
     lucidDreams: [],
+    experiences: [],
+    comforts: [],
+    controls: [],
   } satisfies SessionReportData,
 
   role: `

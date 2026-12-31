@@ -129,7 +129,7 @@
     void (async () => {
       await refreshSignIn();
       const path = new URL(window.location.href).searchParams.get('open');
-      if (!path || !signedIn) return;
+      if (!path || !(signedIn || debugEnabled)) return;
       const requested = outline.find((item) => item.path === path);
       await goto('/sessions', { replace: true, reset: false });
       if (!requested || !isEnabled(requested)) {
@@ -163,7 +163,7 @@
 
   async function openSession(session: BabyStep, restart: boolean) {
     try {
-      if (!canAccessSession(session.path, false)) {
+      if (!canAccessSession(session.path, debugEnabled)) {
         await refreshSignIn();
         if (!signedIn) {
           await goto(`/signin?session=${encodeURIComponent(session.path)}`);
@@ -182,7 +182,7 @@
 
   async function chooseSession(session: BabyStep) {
     errorMessage = '';
-    if (!canAccessSession(session.path, signedIn)) {
+    if (!canAccessSession(session.path, signedIn || debugEnabled)) {
       await goto(`/signin?session=${encodeURIComponent(session.path)}`);
       return;
     }
@@ -230,7 +230,7 @@
                       <li>
                         <button
                           class="session-button"
-                          disabled={storageError || !isEnabled(session) || (checkingSignIn && !canAccessSession(session.path, false))}
+                          disabled={storageError || !isEnabled(session) || (checkingSignIn && !canAccessSession(session.path, debugEnabled))}
                           onclick={() => void chooseSession(session)}
                         >
                           {session.name}

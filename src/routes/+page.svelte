@@ -12,6 +12,7 @@
   import { getInitialUid } from '../lib/initial-uid';
   import { canAccessSession, checkSessionSignIn } from '../lib/session-access';
   import outline from '../lib/sessions/outline';
+  import { sessionDebugExpiresAt, updateSessionDebug } from '../lib/session-debug';
   import type { BabyStep } from '../lib/sessions/types';
   import { defaultSttSetting, loadSttSetting, saveSttSetting, type SttSetting } from '../lib/stt';
   import { defaultTtsSetting, loadTtsSetting, saveTtsSetting, type TtsSetting } from '../lib/tts';
@@ -30,6 +31,16 @@
   let checkingSignIn = $state(true);
   let signInError = $state('');
   let signInCheck = 0;
+  let debugEnabled = $state(false);
+
+  function refreshDebug() {
+    try {
+      debugEnabled = sessionDebugExpiresAt() !== null;
+    } catch (error) {
+      debugEnabled = false;
+      console.error('[Sunny] Unable to read session debug setting:', error);
+    }
+  }
 
   function applySessionProgress(
     progress: ReturnType<typeof advanceCurrentSessionIfReady>,
@@ -62,8 +73,9 @@
       if (check !== signInCheck) return;
       signedIn = verified;
       signInError = '';
+      refreshDebug();
       if (verified) refreshSessionProgress();
-      else if (session && !canAccessSession(session.path, false)) await goto('/signin');
+      else if (session && !canAccessSession(session.path, debugEnabled)) await goto('/signin');
     } catch (error) {
       if (check !== signInCheck) return;
       console.error('[Sunny] Unable to verify sign-in:', error);
@@ -103,6 +115,13 @@
         loadError = 'Unable to load your session from browser storage.';
       }
     }
+    try {
+      updateSessionDebug(window.location.search);
+    } catch (error) {
+      console.error('[Sunny] Unable to save session debug setting:', error);
+    }
+    refreshDebug();
+    window.addEventListener('sunny-session-debug-changed', refreshDebug);
     void refreshSignIn();
     const progressInterval = window.setInterval(() => void refreshSignIn(), 60_000);
     const onFocus = () => void refreshSignIn();
@@ -111,6 +130,7 @@
       signInCheck++;
       window.clearInterval(progressInterval);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('sunny-session-debug-changed', refreshDebug);
     };
   });
 </script>
@@ -154,7 +174,7 @@
         void voiceAgent?.generateReport();
       }}
     />
-    {#if canAccessSession(session.path, signedIn)}
+    {#if canAccessSession(session.path, signedIn || debugEnabled)}
       {#key session.path}
         <VoiceAgent
           bind:this={voiceAgent}
