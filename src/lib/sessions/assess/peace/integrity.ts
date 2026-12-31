@@ -10,7 +10,7 @@ export default {
   path: '/Assess/Peace/Integrity',
   intro: `Welcome back! This session is called Integrity.
 
-  Tell me about the baby step you planned in your previous session.
+  Last time you worked on for giving and chose a step toward it. Peace also depends on keeping your own word, so this is about owning your side. How did your for giving step go?
 
   Please unmute your microphone when you're ready to talk and mute it when you're not.`,
   objectives:
@@ -23,6 +23,7 @@ Forgiving is not a free pass either.  Keeping commitments matter.
 Breakdowns can become breakthroughs, but only if you own it, learn from it, and commit to do better.
 What breakdowns in your past do you need to clean up to create peace?
 Repeat this step and any prior until you can look in the mirror and see peace.
+Before closing, have them commit to cleaning up one breakdown, with a specific action for tomorrow.
 Sweet dreams
 
 

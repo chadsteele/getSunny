@@ -9,6 +9,8 @@ export default {
   path: '/Create/Confidence/Experience',
   intro: `Welcome back! This session is called Experience.
 
+  Last time you set up a dream to have on purpose. Whatever you remember of it, write it in your journal. You've been loosening old loops to create freedom, and now we build confidence on top of it.
+
   Confidence cannot be bought, sold or taught. You cannot consume confidence. You must build it. You only get confidence through experience, but here's the shocker. Winning doesn't build confidence as fast as losing.
 
   Pick your favorite competitive game. Imagine if you only played against lesser opponents. You'd not only fail to improve much, you'd not build much confidence either. It's the obstacles that make us great, not the easy wins, but you have to overcome them. Quitting or surrendering to an obstacle doesn't work either.
@@ -35,5 +37,6 @@ Make it the most absurd horror story imaginable. It will likely seem funny. Add 
 The extreme nature of the story triggers the limbic system, so don't be shy. Make it gross, mature, and gory.
 It is critical that the main character, who has the user's name, dies in the end.
 Capture the story, the emotions it stirred, and its themes.
+Before closing, ask them to replay the story just before sleep and to do one small, safe thing that scares them tomorrow.
 `,
 } satisfies BabyStep;

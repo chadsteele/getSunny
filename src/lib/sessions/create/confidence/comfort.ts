@@ -9,7 +9,7 @@ export default {
   path: '/Create/Confidence/Comfort',
   intro: `Welcome back! This session is called Comfort.
 
-  How'd it go? Do you remember the outrageous nightmare you invented last time? It's okay to pause and do it again tonight. Reinforce.
+  How'd it go? Do you remember the outrageous nightmare you invented last time, and did you try something that scares you? It's okay to pause and do it again tonight. Reinforce.
 
   Moving on? Comfort kills confidence. You should get comfortable being uncomfortable. Do something every day that scares you. Or you can just dream about it.
 
@@ -28,5 +28,6 @@ Encourage lots of suffering, trauma, gore, and mature themes, and ask the user t
 Make it the most absurd horror story imaginable. It will likely seem funny. Add shame, guilt, family, friends, enemies, and more.
 It is critical that the main character, who has the user's name, dies in the end.
 Capture the story, the emotions it stirred, and its themes.
+Before closing, ask them to replay the story just before sleep and to choose one uncomfortable but safe thing to do tomorrow.
 `,
 } satisfies BabyStep;

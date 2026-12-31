@@ -10,7 +10,7 @@ export default {
   path: '/Assess/Peace/Forgiveness',
   intro: `Welcome back! This session is called For Giving.
 
-  Tell me about the baby step you planned in your previous session.
+  Last time you made a peace plan and put something at stake. Old hurts and grudges are often what stand between a plan and real peace. Did you take your peace action, and did you pay yourself for it?
 
   Please unmute your microphone when you're ready to talk and mute it when you're not.`,
   objectives:
@@ -27,6 +27,7 @@ Who do you need to forgive in the past, present and future?  Who else?
 Look in the mirror.  You will disappoint yourself the most unless you are already forgiving yourself.
 Prosperity is a generous process.  Be creative and generous with you first and everyone you empower.
 Wake up tomorrow and write in your journal.  Plan your day.
+Before closing, have them choose one person or situation and one for giving step to take tomorrow.
 
 
 `,

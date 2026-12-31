@@ -8,7 +8,7 @@ export default {
   description: '',
   path: '/Assess/Clarity/Habits',
   intro: `Welcome back!
-  This session is called Habits.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called Habits. Last time you took stock of your skills and picked one to practice. Skills only stick when habits carry them. Did you practice your skill, and what did you notice?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 

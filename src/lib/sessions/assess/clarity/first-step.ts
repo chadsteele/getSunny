@@ -8,7 +8,7 @@ export default {
   description: '',
   path: '/Assess/Clarity/First-Step',
   intro: `Welcome back!
-  This session is called First Step. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called First Step. Last time you named your big dream and chose one baby step. A dream starts becoming real when you act on it. Tell me about that baby step. If you haven't done it yet, can you do it now, or would you rather come back tomorrow?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 

@@ -57,7 +57,14 @@ export function availableSessionPaths(
   const completed = outline.filter((session) => completedEnds.has(session.path));
   if (completed.length === 0) return [outline[0].path];
 
-  const lastCompleted = completed[completed.length - 1];
+  // Some users finished Execution sessions before they moved to the end of the outline.
+  // Those must not hide the next unfinished session earlier in the outline.
+  const inSequence = completed.filter(
+    (session) =>
+      session.step !== 'Execution' ||
+      outline.slice(0, outline.indexOf(session)).every(({ path }) => completedEnds.has(path)),
+  );
+  const lastCompleted = inSequence.at(-1) ?? completed[completed.length - 1];
   const next = outline[outline.indexOf(lastCompleted) + 1];
   if (next) {
     const completedAt = completedEnds.get(lastCompleted.path);

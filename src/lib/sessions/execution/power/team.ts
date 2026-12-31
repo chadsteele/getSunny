@@ -6,9 +6,9 @@ export default {
   reportCategory: 'teams',
   name: 'Team',
   description: '',
-  path: '/Assess/Clarity/Team',
+  path: '/Execution/Power/Team',
   intro: `Welcome back!
-  This session is called Team.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called Team. Last time you described the partner you need and chose a step toward that partnership. A big dream takes more than partners, it takes a team you can lead. How did your partnership step go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 

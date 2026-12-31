@@ -9,6 +9,8 @@ export default {
   path: '/Create/Freedom/Lucid-Dreaming',
   intro: `Welcome back! This session is called Lucid Dreaming.
 
+  Last time you chose a real situation to practice your new belief in. Now we take that practice into your sleep, where limbic loops harden and soften. How did the practice go?
+
   Please unmute your microphone when you're ready to talk and mute it when you're not.`,
 
   process: base.process + `

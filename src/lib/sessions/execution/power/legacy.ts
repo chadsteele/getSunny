@@ -6,24 +6,28 @@ export default {
   reportCategory: 'legacies',
   name: 'Legacy',
   description: '',
-  path: '/Assess/Clarity/Legacy',
+  path: '/Execution/Power/Legacy',
   intro: `Welcome back!
-  This session is called Legacy.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called Legacy, and it's the final session of your journey. Last time you named the communities you want to serve and chose an action for one of them. Now let's decide what outlasts you. How did that action go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
+
+  rules:
+    base.rules +
+    `
+This is the final session, so these instructions replace asking them to return tomorrow. After the satisfaction rating and feedback, congratulate them on completing Mastering Money NeuroRecursion. Summarize their eulogy, the values their dream teaches, and their commitments, using only what they told you. Let them know they can revisit any session from the Sessions menu, and wish them sweet dreams.
+`,
 
   objectives:
     base.objectives +
     `
-Imagine you’re dead.  Does your big dream end or evolve?  Hint:  you want it to live longer than you.  If not, your dream might not be big enough.  It’s okay to go back to your first session and make it bigger.
+Imagine you’re dead.  Does your big dream end or evolve?  Hint:  you want it to live longer than you.  If not, your dream might not be big enough.  It’s okay to make it bigger right now.
 Now imagine it’s no longer needed.  It’s obsolete.  Why?  What values did your big dream teach the world?  
 What are the new norms?
 Imagine your funeral.  Who’s there?  What do they say about you?  Write your own eulogy.
 
-Congratulations!  You’ve completed the foundational work.  
-Here’s a short summary so far.
-Feel free to review or expand any of the prior steps you feel could be improved.
-Sweet dreams.
+Then help them look back over the whole journey. Ask them to tell you, in their own words, what changed in their dream, their peace, their beliefs, their confidence, and the people around them.
+Have them choose one action for tomorrow and one practice they will keep, such as journaling or dreaming on purpose before sleep.
 
 `,
   process:

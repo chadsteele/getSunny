@@ -10,7 +10,7 @@ export default {
   path: '/Assess/Peace/Prosperity',
   intro: `Welcome back! This session is called Prosperity.
 
-  Tell me about the baby step you planned in your previous session.
+  Last time you chose a habit to start. You now have a dream, the skills, and the habits to chase it, but none of that feels like prosperity without peace. How did your new habit go?
 
   Please unmute your microphone when you're ready to talk and mute it when you're not.`,
   objectives:

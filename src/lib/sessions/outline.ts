@@ -8,10 +8,6 @@ import happyDance from './assess/clarity/happy-dance';
 import futureOpportunityCost from './assess/clarity/future-opportunity-cost';
 import skills from './assess/clarity/skills';
 import habits from './assess/clarity/habits';
-import partnership from './assess/clarity/partnership';
-import team from './assess/clarity/team';
-import community from './assess/clarity/community';
-import legacy from './assess/clarity/legacy';
 
 // Peace: Build your new identity: financial freedom.
 import prosperity from './assess/peace/prosperity';
@@ -29,6 +25,10 @@ import createComfort from './create/confidence/comfort';
 import createControl from './create/confidence/control';
 
 // 😎 EXECUTE: Turn your new identity into action and create the future.
+import partnership from './execution/power/partnership';
+import team from './execution/power/team';
+import community from './execution/power/community';
+import legacy from './execution/power/legacy';
 
 export default [
   // 🤔 ASSESS
@@ -40,10 +40,6 @@ export default [
   futureOpportunityCost,
   skills,
   habits,
-  partnership,
-  team,
-  community,
-  legacy,
 
   // Peace: Build your new identity: financial freedom.
   prosperity,
@@ -61,4 +57,8 @@ export default [
   createControl,
 
   // 😎 EXECUTE
+  partnership,
+  team,
+  community,
+  legacy,
 ];

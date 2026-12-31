@@ -6,9 +6,9 @@ export default {
   reportCategory: 'communities',
   name: 'Community',
   description: '',
-  path: '/Assess/Clarity/Community',
+  path: '/Execution/Power/Community',
   intro: `Welcome back!
-  This session is called Community.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called Community. Last time you stepped into the coach's role and chose how to improve your leadership. Now let's look at who your team is really for. How did your leadership action go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 
@@ -22,6 +22,7 @@ There’s a moment in your past where you felt the hurt they feel.
 That hurt created some beliefs and defense mechanisms we call limbic loops.  
 They’re your empathetic auto pilot.  They’re both great and limiting at the same time.  
 Describe those beliefs.
+Before closing, have them choose one small action for one of these communities to take tomorrow.
 Sweet dreams.
 
 

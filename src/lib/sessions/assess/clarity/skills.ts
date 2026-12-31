@@ -8,7 +8,7 @@ export default {
   description: '',
   path: '/Assess/Clarity/Skills',
   intro: `Welcome back!
-  This session is called Skills.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called Skills. Last time you faced what waiting would cost you and the world. Skills are how you stop paying that cost. First, how did the baby step you promised go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 

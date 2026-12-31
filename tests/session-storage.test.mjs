@@ -269,7 +269,54 @@ test('groups sessions in outline order', () => {
     grouped.map((step) => step.name),
     ['Assess', 'Create', 'Execution'],
   );
-  assert.deepEqual(grouped[0].phases[0].sessions, outline.slice(0, 5));
+  assert.deepEqual(grouped[0].phases[0].sessions, outline.slice(0, 6));
+  assert.equal(grouped.at(-1).phases[0].name, 'Power');
+  assert.deepEqual(grouped.at(-1).phases[0].sessions, outline.slice(-4));
+});
+
+test('moved sessions keep their saved progress and do not lock earlier sessions', async () => {
+  const { migrateSessionPaths } = await server.ssrLoadModule(
+    '/src/lib/session-manager/migrate-paths.ts',
+  );
+  const { availableSessionPaths } = await server.ssrLoadModule(
+    '/src/lib/session-manager/select-session.ts',
+  );
+  const storage = (entries) => {
+    const map = new Map(Object.entries(entries));
+    return {
+      getItem: (key) => map.get(key) ?? null,
+      setItem: (key, value) => map.set(key, value),
+      removeItem: (key) => map.delete(key),
+    };
+  };
+  const from = '/Assess/Clarity/Team';
+  const to = '/Execution/Power/Team';
+  const saved = storage({
+    [`sunny-chat-thread:${from}`]: '["chat"]',
+    'sunny-current-session': from,
+    'sunny-session-reports': JSON.stringify([{ path: from }, { path: outline[0].path }]),
+  });
+  const restart = storage({ 'sunny-session-restart': from });
+  migrateSessionPaths(saved, restart);
+  migrateSessionPaths(saved, restart);
+  assert.equal(saved.getItem(`sunny-chat-thread:${from}`), null);
+  assert.equal(saved.getItem(`sunny-chat-thread:${to}`), '["chat"]');
+  assert.equal(saved.getItem('sunny-current-session'), to);
+  assert.equal(restart.getItem('sunny-session-restart'), to);
+  assert.deepEqual(JSON.parse(saved.getItem('sunny-session-reports')), [
+    { path: to },
+    { path: outline[0].path },
+  ]);
+
+  // Completed under the old order: everything through Habits, plus the four moved sessions.
+  const habits = outline.findIndex(({ path }) => path === '/Assess/Clarity/Habits');
+  const done = [...outline.slice(0, habits + 1), ...outline.slice(-4)];
+  const completed = new Map(done.map(({ path }) => [path, '2026-01-01T00:00:00Z']));
+  assert.ok(
+    availableSessionPaths(outline, completed, new Date('2026-01-03T00:00:00Z')).includes(
+      outline[habits + 1].path,
+    ),
+  );
 });
 
 test('shared session prompts use each session’s objectives and report phonetic names consistently', () => {

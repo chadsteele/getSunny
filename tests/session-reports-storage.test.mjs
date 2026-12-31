@@ -95,9 +95,9 @@ test('Peace sessions follow Clarity and their structured reports survive storage
   const { nextSessionIfReady } = await server.ssrLoadModule(
     '/src/lib/session-manager/select-session.ts',
   );
-  const legacyIndex = outline.findIndex((session) => session.path === '/Assess/Clarity/Legacy');
-  assert.notEqual(legacyIndex, -1);
-  const peace = outline.slice(legacyIndex + 1, legacyIndex + 4);
+  const habitsIndex = outline.findIndex((session) => session.path === '/Assess/Clarity/Habits');
+  assert.notEqual(habitsIndex, -1);
+  const peace = outline.slice(habitsIndex + 1, habitsIndex + 4);
   assert.deepEqual(
     peace.map(({ path, reportCategory }) => [path, reportCategory]),
     [
@@ -107,12 +107,12 @@ test('Peace sessions follow Clarity and their structured reports survive storage
     ],
   );
   const completed = new Map(
-    outline.slice(0, legacyIndex + 1).map(({ path }) => [path, '2026-01-01T10:00:00Z']),
+    outline.slice(0, habitsIndex + 1).map(({ path }) => [path, '2026-01-01T10:00:00Z']),
   );
   assert.equal(
     nextSessionIfReady(
       outline,
-      outline[legacyIndex].path,
+      outline[habitsIndex].path,
       completed,
       new Date('2026-01-02T03:59:59Z'),
     ),
@@ -121,7 +121,7 @@ test('Peace sessions follow Clarity and their structured reports survive storage
   assert.equal(
     nextSessionIfReady(
       outline,
-      outline[legacyIndex].path,
+      outline[habitsIndex].path,
       completed,
       new Date('2026-01-02T04:00:00Z'),
     ),

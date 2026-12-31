@@ -8,7 +8,7 @@ export default {
   description: '',
   path: '/Assess/Clarity/Future-Opportunity-Cost',
   intro: `Welcome back!
-  This session is called Opportunity Cost.  It's important to celebrate your progress. Tell me about that baby step you did today. If not, can you do it now?  Would you rather come back tomorrow?
+  This session is called Opportunity Cost. Last time you celebrated progress and pictured how it changes your future and the lives of others. Now let's look at the other road, the future where nothing changes. First, how did your next baby step go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 
