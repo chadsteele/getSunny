@@ -25,10 +25,20 @@ import createComfort from './create/confidence/comfort';
 import createControl from './create/confidence/control';
 
 // 😎 EXECUTE: Turn your new identity into action and create the future.
+// Power: The capacity to cause the future. Capacity compounds.
+import leverage from './execution/power/leverage';
 import partnership from './execution/power/partnership';
 import team from './execution/power/team';
-import community from './execution/power/community';
-import legacy from './execution/power/legacy';
+
+// Prosperity: New you. New DNA. New life.
+import wealth from './execution/prosperity/wealth';
+import community from './execution/prosperity/community';
+import systems from './execution/prosperity/systems';
+
+// Legacy: Pay it forward.
+import sustainableGrowth from './execution/legacy/sustainable-growth';
+import globalConversation from './execution/legacy/global-conversation';
+import generationalWealth from './execution/legacy/generational-wealth';
 
 export default [
   // 🤔 ASSESS
@@ -57,8 +67,18 @@ export default [
   createControl,
 
   // 😎 EXECUTE
+  // Power
+  leverage,
   partnership,
   team,
+
+  // Prosperity
+  wealth,
   community,
-  legacy,
+  systems,
+
+  // Legacy
+  sustainableGrowth,
+  globalConversation,
+  generationalWealth,
 ];

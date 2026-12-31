@@ -4,11 +4,12 @@ import type { BabyStep } from '../../types';
 export default {
   ...base,
   reportCategory: 'legacies',
-  name: 'Legacy',
-  description: '',
-  path: '/Execution/Power/Legacy',
+  name: 'Generational Wealth',
+  description:
+    'Transfer not just resources but the mindset, relationships, and structures that let the next generation compound them.',
+  path: '/Execution/Legacy/Generational-Wealth',
   intro: `Welcome back!
-  This session is called Legacy, and it's the final session of your journey. Last time you named the communities you want to serve and chose an action for one of them. Now let's decide what outlasts you. How did that action go?
+  This session is called Generational Wealth, and it's the final session of your journey. Last time you chose a contribution to a conversation that can outlive you. Now let's decide what you hand to those who come next. How did your contribution go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 
@@ -21,6 +22,10 @@ This is the final session, so these instructions replace asking them to return t
   objectives:
     base.objectives +
     `
+Who is the next generation for you?  Children, family, students, teammates and strangers all count.
+What resources do you want to transfer to them?
+What mindset, relationships and structures do they need so they can compound those resources instead of losing them?
+
 Imagine you’re dead.  Does your big dream end or evolve?  Hint:  you want it to live longer than you.  If not, your dream might not be big enough.  It’s okay to make it bigger right now.
 Now imagine it’s no longer needed.  It’s obsolete.  Why?  What values did your big dream teach the world?  
 What are the new norms?

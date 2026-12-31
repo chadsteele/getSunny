@@ -21,6 +21,9 @@ export interface SessionReportData {
     emotions: string[];
     needs: string[];
     beliefs: string[];
+    stretches: string[];
+    standards: string[];
+    action: string;
   }>;
   futures: Array<{
     timestamp: string;
@@ -50,6 +53,9 @@ export interface SessionReportData {
     fails: string[];
     worst: string;
     best: string;
+    stakes: string[];
+    accountability: string;
+    action: string;
   }>;
   teams: Array<{
     timestamp: string;
@@ -57,12 +63,23 @@ export interface SessionReportData {
     habits: string[];
     feelings: string[];
     concerns: string[];
+    capabilities: string[];
+    coordination: string;
+    action: string;
   }>;
   legacies: Array<{
     timestamp: string;
     values: string[];
     norms: string[];
     eulogy: string;
+    successors: string[];
+    resources: string[];
+    mindsets: string[];
+    relationships: string[];
+    structures: string[];
+    changes: string[];
+    action: string;
+    practice: string;
   }>;
   prosperity: Array<{
     timestamp: string;
@@ -167,6 +184,52 @@ export interface SessionReportData {
     emotions: string[];
     themes: string[];
   }>;
+  leverages: Array<{
+    timestamp: string;
+    dissipations: string[];
+    tools: string[];
+    relationships: string[];
+    timing: string;
+    compounding: string;
+    action: string;
+  }>;
+  wealth: Array<{
+    timestamp: string;
+    becoming: string;
+    options: string[];
+    assets: string[];
+    ties: string[];
+    target: string;
+    action: string;
+  }>;
+  systems: Array<{
+    timestamp: string;
+    routines: string[];
+    triggers: string[];
+    supports: string[];
+    breakpoints: string[];
+    measure: string;
+    action: string;
+  }>;
+  sustainableGrowth: Array<{
+    timestamp: string;
+    breakpoints: string[];
+    costs: string[];
+    successors: string[];
+    limits: string[];
+    teachings: string[];
+    action: string;
+  }>;
+  conversations: Array<{
+    timestamp: string;
+    topic: string;
+    contribution: string;
+    voices: string[];
+    disagreements: string[];
+    venues: string[];
+    message: string;
+    action: string;
+  }>;
 }
 
 export type SessionReportCategory = keyof SessionReportData;
@@ -187,6 +250,9 @@ export const sessionReportTemplates: {
     emotions: [],
     needs: [],
     beliefs: [],
+    stretches: [],
+    standards: [],
+    action: '',
   },
   futures: {
     timestamp: '',
@@ -216,6 +282,9 @@ export const sessionReportTemplates: {
     fails: [],
     worst: '',
     best: '',
+    stakes: [],
+    accountability: '',
+    action: '',
   },
   teams: {
     timestamp: '',
@@ -223,12 +292,23 @@ export const sessionReportTemplates: {
     habits: [],
     feelings: [],
     concerns: [],
+    capabilities: [],
+    coordination: '',
+    action: '',
   },
   legacies: {
     timestamp: '',
     values: [],
     norms: [],
     eulogy: '',
+    successors: [],
+    resources: [],
+    mindsets: [],
+    relationships: [],
+    structures: [],
+    changes: [],
+    action: '',
+    practice: '',
   },
   prosperity: {
     timestamp: '',
@@ -333,6 +413,52 @@ export const sessionReportTemplates: {
     emotions: [],
     themes: [],
   },
+  leverages: {
+    timestamp: '',
+    dissipations: [],
+    tools: [],
+    relationships: [],
+    timing: '',
+    compounding: '',
+    action: '',
+  },
+  wealth: {
+    timestamp: '',
+    becoming: '',
+    options: [],
+    assets: [],
+    ties: [],
+    target: '',
+    action: '',
+  },
+  systems: {
+    timestamp: '',
+    routines: [],
+    triggers: [],
+    supports: [],
+    breakpoints: [],
+    measure: '',
+    action: '',
+  },
+  sustainableGrowth: {
+    timestamp: '',
+    breakpoints: [],
+    costs: [],
+    successors: [],
+    limits: [],
+    teachings: [],
+    action: '',
+  },
+  conversations: {
+    timestamp: '',
+    topic: '',
+    contribution: '',
+    voices: [],
+    disagreements: [],
+    venues: [],
+    message: '',
+    action: '',
+  },
 };
 
 export interface BaseSession {
@@ -377,6 +503,11 @@ export default {
     experiences: [],
     comforts: [],
     controls: [],
+    leverages: [],
+    wealth: [],
+    systems: [],
+    sustainableGrowth: [],
+    conversations: [],
   } satisfies SessionReportData,
 
   role: `

@@ -5,10 +5,11 @@ export default {
   ...base,
   reportCategory: 'communities',
   name: 'Community',
-  description: '',
-  path: '/Execution/Power/Community',
+  description:
+    "Prosper in proximity to people who stretch your sense of what's possible and hold you to it.",
+  path: '/Execution/Prosperity/Community',
   intro: `Welcome back!
-  This session is called Community. Last time you stepped into the coach's role and chose how to improve your leadership. Now let's look at who your team is really for. How did your leadership action go?
+  This session is called Community. Last time you chose an asset to build and an action to start building it. Nobody prospers in isolation, so let's look at who surrounds you and who you're here for. How did that action go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 
@@ -22,7 +23,9 @@ There’s a moment in your past where you felt the hurt they feel.
 That hurt created some beliefs and defense mechanisms we call limbic loops.  
 They’re your empathetic auto pilot.  They’re both great and limiting at the same time.  
 Describe those beliefs.
-Before closing, have them choose one small action for one of these communities to take tomorrow.
+Now think of the people who should surround you.  Who stretches your sense of what's possible?  Name 3+ people or groups.
+How will you get closer to them, and what do you want them to hold you to?
+Before closing, have them choose one small action to take tomorrow, either serving one of these communities or getting closer to people who stretch them.
 Sweet dreams.
 
 

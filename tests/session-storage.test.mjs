@@ -270,8 +270,14 @@ test('groups sessions in outline order', () => {
     ['Assess', 'Create', 'Execution'],
   );
   assert.deepEqual(grouped[0].phases[0].sessions, outline.slice(0, 6));
-  assert.equal(grouped.at(-1).phases[0].name, 'Power');
-  assert.deepEqual(grouped.at(-1).phases[0].sessions, outline.slice(-4));
+  assert.deepEqual(
+    grouped.at(-1).phases.map(({ name }) => name),
+    ['Power', 'Prosperity', 'Legacy'],
+  );
+  assert.deepEqual(
+    grouped.at(-1).phases.flatMap(({ sessions }) => sessions),
+    outline.slice(-9),
+  );
 });
 
 test('moved sessions keep their saved progress and do not lock earlier sessions', async () => {
@@ -308,9 +314,23 @@ test('moved sessions keep their saved progress and do not lock earlier sessions'
     { path: outline[0].path },
   ]);
 
+  const merged = storage({
+    'sunny-chat-thread:/Execution/Power/Legacy': '["newer"]',
+    'sunny-chat-thread:/Assess/Clarity/Legacy': '["older"]',
+  });
+  migrateSessionPaths(merged, storage({}));
+  assert.equal(
+    merged.getItem('sunny-chat-thread:/Execution/Legacy/Generational-Wealth'),
+    '["newer"]',
+  );
+
   // Completed under the old order: everything through Habits, plus the four moved sessions.
   const habits = outline.findIndex(({ path }) => path === '/Assess/Clarity/Habits');
-  const done = [...outline.slice(0, habits + 1), ...outline.slice(-4)];
+  const moved = ['Partnership', 'Team', 'Community', 'Generational Wealth'];
+  const done = [
+    ...outline.slice(0, habits + 1),
+    ...outline.filter(({ name }) => moved.includes(name)),
+  ];
   const completed = new Map(done.map(({ path }) => [path, '2026-01-01T00:00:00Z']));
   assert.ok(
     availableSessionPaths(outline, completed, new Date('2026-01-03T00:00:00Z')).includes(

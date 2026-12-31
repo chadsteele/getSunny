@@ -1,6 +1,12 @@
-const movedSessions = ['Partnership', 'Team', 'Community', 'Legacy'].map(
-  (name) => [`/Assess/Clarity/${name}`, `/Execution/Power/${name}`] as const,
-);
+// The newest previous path comes first, so it wins when several map to one session.
+const movedSessions = [
+  ['/Assess/Clarity/Partnership', '/Execution/Power/Partnership'],
+  ['/Assess/Clarity/Team', '/Execution/Power/Team'],
+  ['/Execution/Power/Community', '/Execution/Prosperity/Community'],
+  ['/Assess/Clarity/Community', '/Execution/Prosperity/Community'],
+  ['/Execution/Power/Legacy', '/Execution/Legacy/Generational-Wealth'],
+  ['/Assess/Clarity/Legacy', '/Execution/Legacy/Generational-Wealth'],
+] as const;
 const newPaths = new Map<string, string>(movedSessions);
 
 // Saved progress is keyed by session path, so carry it over when sessions move.

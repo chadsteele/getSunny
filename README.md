@@ -14,7 +14,13 @@ The current session's `intro` is the spoken opening, and its prompt and instruct
 
 After Clarity, the Peace phase covers Prosperity, Forgiveness, and Integrity. Each has its own structured report category.
 The Peace report templates include peace plans, forgiveness across past, present, and future, and lessons and commitments when shared.
-The outline ends with the Execution step's Power phase: Partnership, Team, Community, and Legacy. Progress saved under their previous paths is moved automatically when the app loads.
+The outline ends with the Execution step's three phases:
+
+- **Power:** Leverage, Partnership, and Team.
+- **Prosperity:** Wealth, Community, and Systems.
+- **Legacy:** Sustainable Growth, Global Conversation, and Generational Wealth, which closes the program.
+
+Progress saved under previous session paths is moved automatically when the app loads. The former Legacy session is now part of Generational Wealth.
 The Create step includes a Freedom phase with Drama, Trauma, Irony, Context, and Lucid Dreaming sessions. Each session produces its own structured report category: dramas, traumas, ironies, contexts, and lucidDreams.
 A Confidence phase follows with Experience, Comfort, and Control sessions, reported as experiences, comforts, and controls. These sessions build deliberately graphic fiction, with limits and distress handling defined in the phase rules.
 
