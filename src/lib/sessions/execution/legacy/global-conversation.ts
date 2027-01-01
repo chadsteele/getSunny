@@ -4,12 +4,12 @@ import type { BabyStep } from '../../types';
 export default {
   ...base,
   reportCategory: 'conversations',
-  name: 'Global Conversation',
+  name: 'Go Global',
   description: 'Contribute to and shape the conversations that outlive your participation in them.',
   path: '/Execution/Legacy/Global-Conversation',
   openingRequest: 'What conversation does your big dream belong in?',
   intro: `Welcome back!
-  This session is called Global Conversation. Last time you chose a way to make your growth last. Lasting change also needs people talking about it long after you've left the room. How did that action go?
+  This session is called Go Global.  Your legacy could be a new Global Conversation. Last time you chose a way to make your growth last. Lasting change also needs people talking about it long after you've left the room. How did that action go?
   
   Please ensure your microphone is enabled. When you're ready to talk and you mute it when you're not. `,
 

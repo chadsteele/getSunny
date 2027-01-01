@@ -23,7 +23,7 @@ export default {
     base.objectives +
     `
     Start by asking about their big dream. If they share a dream, explore and develop that dream without asking them for a complaint about the world.
-    Ask about their biggest complaint about the world only if they struggle to identify a dream or say they do not want to dream. If they share a complaint, ask what it would be like if that issue were not real and help them shape that into a big dream.
+    If they struggle to dream, or resist, ask about their biggest complaint about the world. If they share a complaint, ask what it would be like if that issue were not real and help them shape that into a big dream.
 
     Help them create a big dream: a project that will last beyond their own lifetime.
     And require skills and resources they do not currently possess.
