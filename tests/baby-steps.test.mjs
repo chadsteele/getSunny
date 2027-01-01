@@ -10,6 +10,7 @@ let selectSession;
 let availableSessionPaths;
 let sessionContext;
 let messagesSinceReport;
+let hasUnreportedDialogue;
 let reportContext;
 let openingPrompt;
 let completeOpening;
@@ -27,7 +28,7 @@ before(async () => {
   ({ selectSession, availableSessionPaths, nextSessionIfReady } = await server.ssrLoadModule(
     '/src/lib/session-manager/select-session.ts',
   ));
-  ({ sessionContext, messagesSinceReport, reportContext, openingPrompt, completeOpening } = await server.ssrLoadModule(
+  ({ sessionContext, messagesSinceReport, hasUnreportedDialogue, reportContext, openingPrompt, completeOpening } = await server.ssrLoadModule(
     '/src/lib/session-context.ts',
   ));
 });
@@ -156,6 +157,42 @@ test('conversation context keeps only messages after the latest report content',
     [messages[3]],
   );
   assert.deepEqual(messagesSinceReport(messages, undefined), messages);
+});
+
+test('menu reports require visible dialogue not covered by the latest report', () => {
+  const timestamp = '2026-01-01T10:00:00Z';
+  const report = {
+    generatedAt: '2026-01-01T10:01:00Z',
+    report: { lastTimestamp: timestamp, lastMessageId: 2 },
+  };
+  const user = { id: 1, role: 'user', content: 'My dream', timestamp };
+  const assistant = { id: 2, role: 'assistant', content: 'Tell me more', timestamp };
+  assert.equal(hasUnreportedDialogue([], undefined), false);
+  assert.equal(hasUnreportedDialogue([assistant], undefined), false);
+  assert.equal(hasUnreportedDialogue([user, assistant], undefined), true);
+  assert.equal(hasUnreportedDialogue([user, assistant], report), false);
+  assert.equal(hasUnreportedDialogue([
+    user,
+    assistant,
+    { id: 3, role: 'status', content: 'Working', timestamp },
+    { id: 4, role: 'user', content: 'Deleted', deleted: true, timestamp },
+    { id: 5, role: 'user', content: ' ', timestamp },
+  ], report), false);
+
+  const newer = { id: 6, role: 'user', content: 'New dialogue', timestamp };
+  assert.equal(hasUnreportedDialogue([user, assistant, newer], report), true);
+  assert.deepEqual(messagesSinceReport([user, assistant, newer], report), [newer]);
+  assert.equal(hasUnreportedDialogue([
+    user,
+    assistant,
+    { id: 7, role: 'assistant', content: 'A new reply' },
+  ], report), true);
+  const legacyReport = { ...report, report: { lastTimestamp: timestamp } };
+  assert.equal(hasUnreportedDialogue([user, assistant], legacyReport), false);
+  assert.equal(hasUnreportedDialogue([
+    user,
+    { ...newer, timestamp: '2026-01-01T10:00:01Z' },
+  ], legacyReport), true);
 });
 
 test('report context includes only report fields and omits usage metadata', () => {

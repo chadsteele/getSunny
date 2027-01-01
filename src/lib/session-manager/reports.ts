@@ -6,6 +6,7 @@ import { scheduleAnonymousSync } from '../anonymous-sync';
 export interface SavedSessionReport extends SessionReport {
   firstTimestamp: string | null;
   lastTimestamp: string | null;
+  lastMessageId?: number;
   usage: ReturnType<typeof summarizeUsage>;
   totalTimeSeconds: number | null;
   totalTokens: number;
@@ -19,6 +20,7 @@ export interface SessionReportEntry {
 }
 
 const reportsKey = 'sunny-session-reports';
+export const sessionReportsChangedEvent = 'sunny-session-reports-changed';
 
 function isDate(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
@@ -65,6 +67,9 @@ function reportFields(report: object) {
         'remaining_topics' in report ? Reflect.get(report, 'remaining_topics') : null,
       rank: Reflect.get(report, 'rank'),
       comments: Reflect.get(report, 'comments'),
+      ...('objectiveProgress' in report
+        ? { objectiveProgress: Reflect.get(report, 'objectiveProgress') }
+        : {}),
       ...('reportData' in report ? { reportData: Reflect.get(report, 'reportData') } : {}),
     }),
   );
@@ -89,6 +94,7 @@ function normalizeReport(report: SavedSessionReport): SavedSessionReport {
     ...reportFields(report),
     firstTimestamp: report.firstTimestamp,
     lastTimestamp: report.lastTimestamp,
+    ...(report.lastMessageId !== undefined ? { lastMessageId: report.lastMessageId } : {}),
     usage: report.usage,
     ...reportTotals(
       { firstTimestamp: report.firstTimestamp, lastTimestamp: report.lastTimestamp },
@@ -118,6 +124,7 @@ function readReports(): SessionReportEntry[] {
       throw new Error('Saved session report is invalid.');
     }
     const report = entry.report;
+    const lastMessageId = 'lastMessageId' in report ? report.lastMessageId : undefined;
     if (
       !('name' in report) ||
       !('summary' in report) ||
@@ -127,6 +134,10 @@ function readReports(): SessionReportEntry[] {
       !(report.firstTimestamp === null || isDate(report.firstTimestamp)) ||
       !('lastTimestamp' in report) ||
       !(report.lastTimestamp === null || isDate(report.lastTimestamp)) ||
+      (lastMessageId !== undefined &&
+        (typeof lastMessageId !== 'number' ||
+          !Number.isSafeInteger(lastMessageId) ||
+          lastMessageId < 0)) ||
       !('usage' in report) ||
       !isUsageSummary(report.usage)
     ) {
@@ -140,6 +151,7 @@ function readReports(): SessionReportEntry[] {
         ...fields,
         firstTimestamp: report.firstTimestamp,
         lastTimestamp: report.lastTimestamp,
+        ...(lastMessageId !== undefined ? { lastMessageId } : {}),
         usage: report.usage,
         ...reportTotals(
           { firstTimestamp: report.firstTimestamp, lastTimestamp: report.lastTimestamp },
@@ -167,21 +179,26 @@ export function saveSessionReport(path: string, report: SavedSessionReport): voi
   if (latest && stableJson(latest.report) === stableJson(normalizeReport(report))) return;
   reports.push({ path, generatedAt: new Date().toISOString(), report });
   localStorage.setItem(reportsKey, JSON.stringify(reports));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(sessionReportsChangedEvent));
   scheduleAnonymousSync();
+}
+
+export function latestSessionReports(): Map<string, SessionReportEntry> {
+  const latest = new Map<string, SessionReportEntry>();
+  for (const entry of readReports()) {
+    const previous = latest.get(entry.path);
+    if (!previous || Date.parse(entry.generatedAt) >= Date.parse(previous.generatedAt)) {
+      latest.set(entry.path, entry);
+    }
+  }
+  return latest;
 }
 
 export function latestSessionReport(path: string): SessionReportEntry | undefined {
   if (!outline.some((session) => session.path === path)) {
     throw new Error('The current session is not in the outline.');
   }
-  const reports = readReports().filter((entry) => entry.path === path);
-  return reports.reduce<SessionReportEntry | undefined>(
-    (latest, entry) =>
-      latest === undefined || Date.parse(entry.generatedAt) >= Date.parse(latest.generatedAt)
-        ? entry
-        : latest,
-    undefined,
-  );
+  return latestSessionReports().get(path);
 }
 
 function reportPrecedes(report: SessionReportEntry, cutoff: number): boolean {

@@ -31,6 +31,7 @@
   import {
     completeOpening,
     contextInstruction,
+    hasUnreportedDialogue,
     messagesSinceReport,
     openingPrompt,
     reportContext,
@@ -104,6 +105,7 @@
   let recordingPending = $state(false);
   let reportAfterResponse = false;
   let reportInProgress = false;
+  let menuReportPending = false;
   const reportTurnInterval = 10;
   let turnsSinceReport = 0;
   let promptReportContext = '';
@@ -168,6 +170,32 @@
     return history(messagesSinceReport(conversationMessages(), latest));
   }
 
+  function flushMenuReport() {
+    if (
+      !menuReportPending ||
+      reportInProgress ||
+      responseInProgress ||
+      recordingPending ||
+      recoveryInProgress
+    ) return;
+    menuReportPending = false;
+    try {
+      if (!hasUnreportedDialogue(conversationMessages(), latestSessionReport(session.path))) return;
+      void generateReport().catch((error: unknown) => {
+        console.error('[Sunny] Menu report failed:', error);
+        conversationGuidance = 'Your session report could not be saved. Please try Report again.';
+      });
+    } catch (error) {
+      console.error('[Sunny] Unable to check for unreported conversation:', error);
+      conversationGuidance = 'Your session report could not be saved. Please try Report again.';
+    }
+  }
+
+  export function requestMenuReport() {
+    menuReportPending = true;
+    flushMenuReport();
+  }
+
   export async function generateReport(): Promise<boolean> {
     if (recoveryInProgress) {
       console.warn('[Sunny] Cannot generate a report while repairing a reply.');
@@ -177,7 +205,9 @@
       console.warn('[Sunny] A session report is already being generated.');
       return false;
     }
-    const messages = conversationMessages();
+    const messages = conversationMessages().filter(
+      ({ role, content }) => !(responseInProgress && role === 'assistant' && content === '...'),
+    );
     if (!messages.some(({ role }) => role === 'user')) {
       console.warn('[Sunny] No conversation is available to report.');
       return false;
@@ -195,6 +225,7 @@
         'use only as context and update it with the newer conversation',
       );
       const timestamps = reportTimestamps(messages);
+      const lastMessageId = messages.at(-1)?.id;
       const group = crypto.randomUUID();
       const usageId = startUsage('llm', group);
       const response = await requestChatStream({
@@ -208,7 +239,7 @@
         (chunk) => (text += chunk),
         (usage) => chatThread.updateUsage(usageId, usage),
       );
-      const parsedReport = parseSessionReport(text);
+      const parsedReport = parseSessionReport(text, { requireObjectiveProgress: true });
       console.log('[Sunny] LLM parsed report:', JSON.stringify(parsedReport));
       const reportData = mergeSessionReportData(
         priorData,
@@ -220,22 +251,28 @@
         ...parsedReport,
         ...(reportData ? { reportData } : {}),
         ...timestamps,
+        ...(lastMessageId !== undefined ? { lastMessageId } : {}),
         ...reportTotals(timestamps, usage),
         usage,
       };
       saveSessionReport(session.path, report);
       try {
-        const progress = signedIn
-          ? advanceCurrentSessionIfReady(new Date(), session.path)
-          : undefined;
-        onSessionProgress?.(progress);
+        if (mounted) {
+          const progress = signedIn
+            ? advanceCurrentSessionIfReady(new Date(), session.path)
+            : undefined;
+          onSessionProgress?.(progress);
+        }
       } catch (error) {
         console.error('[Sunny] The report was saved but session progress could not be updated:', error);
         conversationGuidance =
           'Your report was saved, but Sunny could not update the current session. Please reload.';
       }
-      turnsSinceReport = 0;
-      refreshPromptReportContext();
+      const savedReport = latestSessionReport(session.path);
+      turnsSinceReport = messagesSinceReport(conversationMessages(), savedReport).filter(
+        ({ role }) => role === 'user',
+      ).length;
+      promptReportContext = reportContext(savedReport);
       console.log('[Sunny] Session report:\n' + JSON.stringify(report, null, 2));
       return true;
     } catch (error) {
@@ -244,6 +281,7 @@
       return false;
     } finally {
       reportInProgress = false;
+      flushMenuReport();
     }
   }
 
@@ -415,6 +453,7 @@
         if (await generateReport()) refreshPromptReportContext();
       }
       if (turn === turnId) responseInProgress = false;
+      flushMenuReport();
       if (version !== conversationVersion) return;
       if (conversationActive) {
         status = 'listening';
@@ -466,6 +505,7 @@
     announceRecovery(
       'I could not use the microphone. Check its permission, then unmute to try again.',
     );
+    flushMenuReport();
   }
 
   function handleNoSpeechTimeout() {
@@ -796,6 +836,7 @@
       return true;
     } finally {
       recoveryInProgress = false;
+      flushMenuReport();
     }
   }
 
@@ -930,6 +971,7 @@
       window.removeEventListener('sunny-clear-cache', clearAudioCache);
       window.removeEventListener('sunny-system-reset', systemReset);
       stopConversation();
+      flushMenuReport();
     };
   });
 </script>

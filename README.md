@@ -26,7 +26,7 @@ Progress saved under previous session paths is moved automatically when the app 
 The Create step includes a Freedom phase with Drama, Trauma, Irony, Context, and Lucid Dreaming sessions. Each session produces its own structured report category: dramas, traumas, ironies, contexts, and lucidDreams.
 A Confidence phase follows with Experience, Comfort, and Control sessions, reported as experiences, comforts, and controls. These sessions build deliberately graphic fiction, with limits and distress handling defined in the phase rules.
 
-The **Sessions** menu shows the outline and lets users open an enabled session. Big Dreams is available anonymously; all other sessions require sign-in. Completed sessions remain available, and a rated report saved using **Report** unlocks the session after the last completed one in outline order after the required interval from the report's last conversation timestamp. When none are completed, the first session is available. These availability rules also apply on localhost, where sessions are selected manually without automatic progression or redirects. Previously started available sessions can be continued or restarted; restarting marks existing messages deleted rather than erasing them. Each session's chat is stored separately in this browser. Availability is a browser-side navigation rule, not an authorization boundary for the underlying services.
+The **Sessions** menu shows the outline and lets users open an enabled session. Completed sessions have a check mark and show 100%, including those with older reports. Other sessions show a nonzero objective-completion estimate from their latest report; sessions with no estimate or zero progress show no percentage. Big Dreams is available anonymously; all other sessions require sign-in. Completed sessions remain available, and a rated report saved using **Report** unlocks the session after the last completed one in outline order after the required interval from the report's last conversation timestamp. When none are completed, the first session is available. These availability rules also apply on localhost, where sessions are selected manually without automatic progression or redirects. Previously started available sessions can be continued or restarted; restarting marks existing messages deleted rather than erasing them. Each session's chat is stored separately in this browser. Availability is a browser-side navigation rule, not an authorization boundary for the underlying services.
 
 Session selection, availability, local storage, and chat initialization are managed in [`session-manager/`](./src/lib/session-manager/); the outline and session content remain in [`sessions/`](./src/lib/sessions/).
 
@@ -39,10 +39,13 @@ Use **Show logger** in the menu to view the most recent 200 application log entr
 Use **Report** in the menu to request a JSON session report from Venice and display it in the logger without speech. Reports are saved in browser local storage and can contain sensitive conversation details. The `firstTimestamp` and `lastTimestamp` fields are the stored UTC timestamps of the first and last messages in that history; they are `null` when unavailable. Its generated fields and rating are validated before saving and logging; errors appear in the logger. Reports previously printed only to the logger cannot be recovered.
 
 Sunny also generates reports automatically after every 10 completed user turns, after 60 seconds
-with no transcribed speech, and when the microphone is muted at the end of a conversation.
+with no transcribed speech, when the microphone is muted at the end of a conversation, and when
+the main menu opens with dialogue not yet covered by a report. A menu-triggered report waits for
+an active turn or report to finish, then checks again before generating.
 Automatic reports use the latest saved report plus only chat messages created after that report
 as context for future Venice requests, reducing the conversation history sent to the model.
 Each outlined session has a structured report category and its own objectives in the report request.
+New reports include a model-estimated `objectiveProgress` percentage for the current session; older reports have no estimate.
 Structured data from the selected prior report is carried forward, with the current session's
 latest data taking precedence. Reports also summarize objectives that lack dedicated fields.
 The full chat remains saved locally and no older messages are deleted by report compaction.

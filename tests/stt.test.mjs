@@ -230,8 +230,12 @@ test('two muted browser attempts without transcripts switch to Deepgram persiste
     });
     const callbacks = {
       onCapture: (capture) => attempts.capture(capture),
-      onError: (error) => { throw error; },
-      onNoSpeechTimeout: () => { throw new Error('unexpected timeout'); },
+      onError: (error) => {
+        throw error;
+      },
+      onNoSpeechTimeout: () => {
+        throw new Error('unexpected timeout');
+      },
     };
 
     attempts.start('browser');

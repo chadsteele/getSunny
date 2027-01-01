@@ -11,6 +11,7 @@
     signedIn: boolean;
     showingLogs: boolean;
     onToggleView: () => void;
+    onMenuOpen: () => void;
     onReport: () => void;
     sttSetting: SttSetting;
     ttsSetting: TtsSetting;
@@ -24,6 +25,7 @@
     signedIn,
     showingLogs,
     onToggleView,
+    onMenuOpen,
     onReport,
     sttSetting,
     ttsSetting,
@@ -119,7 +121,10 @@
     aria-label={menuOpen ? 'Close menu' : 'Open menu'}
     aria-expanded={menuOpen}
     aria-controls="session-menu"
-    onclick={() => (menuOpen = !menuOpen)}
+    onclick={() => {
+      menuOpen = !menuOpen;
+      if (menuOpen) onMenuOpen();
+    }}
   >
     <span></span><span></span><span></span>
   </button>

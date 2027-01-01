@@ -14,14 +14,21 @@ import { scheduleAnonymousSync } from '../anonymous-sync';
 import outline from '../sessions/outline';
 import { sessionDebugExpiresAt } from '../session-debug';
 
-export { availableSessionPaths, isLocalSessionHost, selectSession } from './select-session';
+export {
+  availableSessionPaths,
+  isLocalSessionHost,
+  selectSession,
+  sessionDisplayProgress,
+} from './select-session';
 export {
   completedSessionEnds,
   latestSessionReport,
+  latestSessionReports,
   latestSessionReportBefore,
   priorSessionReport,
   removeSessionReportsFrom,
   saveSessionReport,
+  sessionReportsChangedEvent,
 } from './reports';
 export type { SavedSessionReport, SessionReportEntry } from './reports';
 export type { SessionProgress, SessionSelection } from './select-session';

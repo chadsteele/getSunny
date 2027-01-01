@@ -69,6 +69,114 @@ test('returns the latest report for the current session', () => {
   assert.equal(manager.latestSessionReport(path).report.summary, 'latest');
 });
 
+test('persists and validates the last dialogue message covered by a report', () => {
+  memory.clear();
+  const path = outline[0].path;
+  const saved = { ...report('A goal', '2024-01-01T00:00:00Z'), lastMessageId: 4 };
+  manager.saveSessionReport(path, saved);
+  assert.equal(manager.latestSessionReport(path).report.lastMessageId, 4);
+  manager.saveSessionReport(path, saved);
+  assert.equal(JSON.parse(memory.get('sunny-session-reports')).length, 1);
+  manager.saveSessionReport(path, { ...saved, lastMessageId: 5 });
+  assert.equal(manager.latestSessionReport(path).report.lastMessageId, 5);
+  assert.equal(JSON.parse(memory.get('sunny-session-reports')).length, 2);
+
+  const entries = JSON.parse(memory.get('sunny-session-reports'));
+  entries[0].report.lastMessageId = -1;
+  memory.set('sunny-session-reports', JSON.stringify(entries));
+  assert.throws(() => manager.latestSessionReport(path), /invalid/);
+});
+
+test('notifies the sessions page when a new report is saved', () => {
+  memory.clear();
+  const previousWindow = globalThis.window;
+  const window = new EventTarget();
+  let notifications = 0;
+  window.addEventListener(manager.sessionReportsChangedEvent, () => notifications++);
+  globalThis.window = window;
+  try {
+    const saved = report('A goal', '2024-01-01T00:00:00Z');
+    manager.saveSessionReport(outline[0].path, saved);
+    manager.saveSessionReport(outline[0].path, saved);
+    assert.equal(notifications, 1);
+    manager.saveSessionReport(outline[0].path, { ...saved, summary: 'Updated' });
+    assert.equal(notifications, 2);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test('requires a valid objective progress estimate for new reports but accepts legacy reports', async () => {
+  const { parseSessionReport, reportSystemPromptForSession } = await server.ssrLoadModule(
+    '/src/lib/session-report.ts',
+  );
+  const legacy = { name: null, summary: 'A goal', rank: null, comments: null };
+  assert.equal(parseSessionReport(JSON.stringify(legacy)).objectiveProgress, undefined);
+  assert.throws(
+    () => parseSessionReport(JSON.stringify(legacy), { requireObjectiveProgress: true }),
+    /objective progress/,
+  );
+  for (const progress of [0, 37, 100]) {
+    const text = JSON.stringify({ ...legacy, objectiveProgress: progress });
+    assert.equal(
+      parseSessionReport(text, { requireObjectiveProgress: true }).objectiveProgress,
+      progress,
+    );
+  }
+  for (const progress of [-1, 101, 2.5, '50', null]) {
+    assert.throws(
+      () => parseSessionReport(JSON.stringify({ ...legacy, objectiveProgress: progress })),
+      /objective progress/,
+    );
+  }
+  for (const session of [outline[0], { ...outline[0], reportCategory: undefined }]) {
+    const prompt = reportSystemPromptForSession(session);
+    assert.ok(prompt.includes(JSON.stringify(session.objectives)));
+    assert.match(prompt, /"objectiveProgress": integer from 0 to 100/);
+  }
+});
+
+test('persists and retrieves the latest progress estimate without changing legacy reports', async () => {
+  memory.clear();
+  const path = outline[0].path;
+  const other = outline[1].path;
+  const old = report('legacy', '2024-01-01T00:00:00Z');
+  memory.set('sunny-session-reports', JSON.stringify([
+    { path, generatedAt: '2024-01-01T00:01:00Z', report: { ...old, objectiveProgress: 20 } },
+    { path: other, generatedAt: '2024-01-01T00:01:00Z', report: { ...old, objectiveProgress: 50 } },
+    { path: other, generatedAt: '2024-01-01T00:02:00Z', report: old },
+    { path, generatedAt: '2024-01-01T00:03:00Z', report: { ...old, objectiveProgress: 65 } },
+  ]));
+  const latest = manager.latestSessionReports();
+  assert.equal(latest.get(path).report.objectiveProgress, 65);
+  assert.equal(latest.get(other).report.objectiveProgress, undefined);
+  assert.equal(manager.latestSessionReport(path).report.objectiveProgress, 65);
+  const { reportContext } = await server.ssrLoadModule('/src/lib/session-context.ts');
+  assert.match(reportContext(latest.get(path)), /"objectiveProgress":65/);
+
+  manager.saveSessionReport(path, { ...old, objectiveProgress: 80 });
+  assert.equal(manager.latestSessionReport(path).report.objectiveProgress, 80);
+  assert.equal(JSON.parse(memory.get('sunny-session-reports')).at(-1).report.objectiveProgress, 80);
+});
+
+test('completed sessions display 100% even when their reports have no progress estimate', () => {
+  memory.clear();
+  const path = outline[0].path;
+  const old = { ...report('Complete', '2024-01-01T10:00:00Z'), rank: 4 };
+  memory.set('sunny-session-reports', JSON.stringify([
+    { path, generatedAt: '2024-01-01T10:01:00Z', report: old },
+  ]));
+  const completed = manager.completedSessionEnds(new Date('2024-01-02T00:00:00Z'));
+  const latest = manager.latestSessionReports().get(path);
+  assert.equal(manager.sessionDisplayProgress(completed.has(path), latest.report.objectiveProgress), 100);
+  assert.equal(manager.sessionDisplayProgress(true, 65), 100);
+  assert.equal(manager.sessionDisplayProgress(false, 65), 65);
+  assert.equal(manager.sessionDisplayProgress(false, 0), 0);
+  assert.equal(manager.sessionDisplayProgress(false, undefined), undefined);
+  assert.equal(JSON.parse(memory.get('sunny-session-reports'))[0].report.objectiveProgress, undefined);
+});
+
 test('does not save an unchanged report but preserves changed report history', () => {
   memory.clear();
   const path = outline[0].path;

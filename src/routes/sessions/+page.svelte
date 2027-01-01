@@ -10,7 +10,10 @@
     groupSessions,
     hasSessionHistory,
     isLocalSessionHost,
+    latestSessionReports,
     selectSessionForChat,
+    sessionDisplayProgress,
+    sessionReportsChangedEvent,
   } from '../../lib/session-manager';
   import type { BabyStep } from '../../lib/sessions/types';
   import { canAccessSession, checkSessionSignIn } from '../../lib/session-access';
@@ -19,6 +22,8 @@
 
   const groups = groupSessions(outline);
   let started = $state<string[]>([]);
+  let completed = $state<string[]>([]);
+  let progress = $state<Record<string, number | undefined>>({});
   let available = $state<string[]>([]);
   let selected = $state<BabyStep | null>(null);
   let errorMessage = $state('');
@@ -73,12 +78,21 @@
     const now = new Date();
     const startedPaths = outline.filter(hasSessionHistory).map((session) => session.path);
     currentSession(); // Validate the saved selection before loading availability.
+    const completedEnds = completedSessionEnds(now);
     const paths = availableSessionPaths(
       outline,
-      completedSessionEnds(now),
+      completedEnds,
       now,
     );
+    const reports = latestSessionReports();
     started = startedPaths;
+    completed = [...completedEnds.keys()];
+    progress = Object.fromEntries(
+      [...reports].map(([path, entry]) => [
+        path,
+        sessionDisplayProgress(completedEnds.has(path), entry.report.objectiveProgress),
+      ]),
+    );
     available = paths;
     storageError = false;
   }
@@ -148,6 +162,7 @@
     };
     window.addEventListener('focus', onFocus);
     window.addEventListener('storage', updateSessions);
+    window.addEventListener(sessionReportsChangedEvent, updateSessions);
     window.addEventListener('storage', refreshDebug);
     window.addEventListener('sunny-session-debug-changed', refreshDebug);
     return () => {
@@ -156,6 +171,7 @@
       clearTimeout(debugTimer);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('storage', updateSessions);
+      window.removeEventListener(sessionReportsChangedEvent, updateSessions);
       window.removeEventListener('storage', refreshDebug);
       window.removeEventListener('sunny-session-debug-changed', refreshDebug);
     };
@@ -233,8 +249,17 @@
                           disabled={storageError || !isEnabled(session) || (checkingSignIn && !canAccessSession(session.path, debugEnabled))}
                           onclick={() => void chooseSession(session)}
                         >
-                          {session.name}
-                          {#if started.includes(session.path)}<span>Started</span>{/if}
+                          <span class="session-title">
+                            {#if completed.includes(session.path)}
+                              <span class="completion-check" role="img" aria-label="Completed">✓</span>
+                            {:else}
+                                <span class="completion-check" role="img" aria-label="Completed">◻</span>
+                            {/if}
+                            {session.name}
+                          </span>
+                          {#if (progress[session.path] ?? 0) > 0}
+                            <span class="session-progress">{progress[session.path]}%</span>
+                          {/if}
                         </button>
                       </li>
                     {/each}
@@ -305,23 +330,31 @@
     margin: 12px 0 6px;
   }
   button {
-    border: 1px solid #9a6a22;
-    border-radius: 8px;
-    background: #33200a;
+    border: none;
+    background: transparent;
     color: #fff0bd;
     cursor: pointer;
-    padding: 10px 12px;
+    /* padding: 10px 12px; */
   }
   .session-button {
     display: flex;
     justify-content: space-between;
     width: 100%;
     text-align: left;
-    margin: 4px 0;
+    /* margin: 4px 0; */
   }
-  .session-button span {
+  .session-title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .completion-check,
+  .session-progress {
     color: #eeb64e;
+  }
+  .session-progress {
     font-size: 12px;
+    white-space: nowrap;
   }
   button:disabled {
     opacity: 0.45;

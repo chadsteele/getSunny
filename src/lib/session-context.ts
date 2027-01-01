@@ -1,7 +1,8 @@
 import type { BabyStep } from './sessions/types';
 import type { SessionReportEntry } from './session-manager/reports';
+import type { ChatMessage } from './chat-thread-store.svelte';
 
-export function messagesSinceReport<T extends { timestamp?: string }>(
+export function messagesSinceReport<T extends { id?: number; timestamp?: string }>(
   messages: readonly T[],
   report: SessionReportEntry | undefined,
 ): T[] {
@@ -13,7 +14,23 @@ export function messagesSinceReport<T extends { timestamp?: string }>(
     : Date.parse(report.generatedAt);
   if (!Number.isFinite(cutoff)) return [...messages];
   return messages.filter(
-    ({ timestamp }) => timestamp !== undefined && Date.parse(timestamp) > cutoff,
+    ({ id, timestamp }) =>
+      report.report.lastMessageId !== undefined && id !== undefined
+        ? id > report.report.lastMessageId
+        : timestamp !== undefined && Date.parse(timestamp) > cutoff,
+  );
+}
+
+export function hasUnreportedDialogue(
+  messages: readonly ChatMessage[],
+  report: SessionReportEntry | undefined,
+): boolean {
+  const dialogue = messages.filter(
+    ({ role, content, deleted }) => !deleted && role !== 'status' && content.trim(),
+  );
+  return (
+    dialogue.some(({ role }) => role === 'user') &&
+    messagesSinceReport(dialogue, report).length > 0
   );
 }
 
@@ -29,6 +46,7 @@ export function reportContext(
         remaining_topics: latest.report.remaining_topics,
         rank: latest.report.rank,
         comments: latest.report.comments,
+        objectiveProgress: latest.report.objectiveProgress,
         reportData: latest.report.reportData,
       })}`
     : '';

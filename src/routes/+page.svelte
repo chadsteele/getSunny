@@ -171,6 +171,7 @@
         }
       }}
       onToggleView={() => (showingLogs = !showingLogs)}
+      onMenuOpen={() => voiceAgent?.requestMenuReport()}
       onReport={() => {
         showingLogs = true;
         void voiceAgent?.generateReport();

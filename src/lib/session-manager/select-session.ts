@@ -8,6 +8,13 @@ export interface SessionProgress {
 export type SessionSelection =
   { kind: 'session'; session: BabyStep; isNew: boolean } | { kind: 'complete' };
 
+export function sessionDisplayProgress(
+  completed: boolean,
+  reportedProgress: number | undefined,
+): number | undefined {
+  return completed ? 100 : reportedProgress;
+}
+
 export function isLocalSessionHost(hostname: string): boolean {
   return ['localhost', '127.0.0.1', '[::1]'].includes(hostname.toLowerCase());
 }
