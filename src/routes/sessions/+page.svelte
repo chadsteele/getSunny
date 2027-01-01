@@ -236,7 +236,7 @@
       <ul class="outline">
         {#each groups as step (step.name)}
           <li>
-            <h2>{step.name}</h2>
+            <h2>{groups.indexOf(step) + 1}. {step.name}</h2>
             <ul>
               {#each step.phases as phase (phase.name)}
                 <li>
