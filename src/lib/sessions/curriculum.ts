@@ -107,9 +107,15 @@ const reportData = Object.fromEntries(
 ) as unknown as SessionReportData;
 
 function createSession(fields: Record<string, unknown>): CurriculumSession {
-  return Object.assign(new SharedSession(content.sharedSession), { reportData }, fields, {
+  const session = Object.assign(new SharedSession(content.sharedSession), { reportData }, fields, {
     condition: startsAtLeast18HoursAfterPreviousSession,
   });
+  // The app supplies timestamps, so the user is never asked for one.
+  const names = Object.keys(session.sessionReport ?? {}).filter((name) => name !== 'timestamp');
+  if (names.length) {
+    session.objectives += `\nReport fields to collect (internal names, never say them aloud): ${names.join(', ')}.\n`;
+  }
+  return session;
 }
 
 export const reportSystemPrompt = content.reportSystemPrompt;

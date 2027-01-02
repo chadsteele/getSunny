@@ -172,7 +172,8 @@ Edit [`curriculum.js`](./src/lib/sessions/curriculum.js) for session content and
 report fields. Shared values are combined with each session definition; session values override
 them. Add new sessions to the ordered `sessions` array.
 A session inherits `sharedSession` and only declares what differs. To add to shared text,
-concatenate onto its constant, for example ``rules: rules + `...` ``.
+concatenate onto its constant, for example ``rules: rules + `...` ``. `curriculum.ts` appends
+each session's `sessionReport` field names (except `timestamp`) to its objectives.
 Each session declares a `reportCategory` and a `sessionReport` listing its fields: `""` is text
 and `[]` is a list. [`curriculum.ts`](./src/lib/sessions/curriculum.ts) compiles
 `sessionReportTemplates` and `reportData` from these; sessions sharing a category have their

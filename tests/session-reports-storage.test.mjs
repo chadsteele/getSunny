@@ -345,6 +345,17 @@ test('every outlined session has report guidance and carries prior structured da
   );
 });
 
+test('session objectives name the report fields to collect, without timestamps', () => {
+  const dreams = outline[0].objectives;
+  assert.match(dreams, /Report fields to collect[^:]*: dream[,.]/);
+  for (const session of outline) {
+    const line = session.objectives.split('\n').find((text) => text.startsWith('Report fields to collect'));
+    for (const name of Object.keys(session.sessionReport)) {
+      assert.equal(line.split(': ')[1].split(/[,.]\s*/).includes(name), name !== 'timestamp', `${session.path} ${name}`);
+    }
+  }
+});
+
 test('report requests use the curriculum report fields', async () => {
   const { reportSystemPrompt, sessionReportTemplates } =
     await server.ssrLoadModule('/src/lib/sessions/curriculum.ts');

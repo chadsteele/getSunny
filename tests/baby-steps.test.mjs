@@ -173,6 +173,7 @@ test('sessions retain their shared instructions and phase metadata', async () =>
     assert.ok(session.process.startsWith(root.process));
     assert.ok(session.objectives.startsWith(root.objectives));
     assert.ok(session.rules.startsWith(root.rules));
+    assert.match(session.rules, /988/, `${session.path} needs the crisis script`);
     assert.ok(session.step && session.phase && session.tagline);
   }
 });
