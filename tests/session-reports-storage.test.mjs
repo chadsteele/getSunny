@@ -347,7 +347,7 @@ test('every outlined session has report guidance and carries prior structured da
 
 test('report requests use the curriculum report fields', async () => {
   const { reportSystemPrompt, sessionReportTemplates } =
-    await server.ssrLoadModule('/src/lib/sessions/curriculum.js');
+    await server.ssrLoadModule('/src/lib/sessions/curriculum.ts');
   const { reportSystemPromptForSession } = await server.ssrLoadModule('/src/lib/session-report.ts');
   const original = sessionReportTemplates.dreams.dream;
   try {

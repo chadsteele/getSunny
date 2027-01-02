@@ -1,4 +1,4 @@
-import { reportSystemPrompt } from './sessions/curriculum.js';
+import { reportSystemPrompt } from './sessions/curriculum.ts';
 
 export { reportSystemPrompt };
 

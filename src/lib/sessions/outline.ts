@@ -1,1 +1,1 @@
-export { default } from './curriculum.js';
+export { default } from './curriculum.ts';

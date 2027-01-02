@@ -1,11 +1,7 @@
 import type { SessionTiming } from './types';
-import type { sessionReportTemplates } from './curriculum.js';
+import type { SessionReportCategory, SessionReportData } from './curriculum.ts';
 
-export type SessionReportData = {
-  [Category in keyof typeof sessionReportTemplates]: Array<(typeof sessionReportTemplates)[Category]>;
-};
-
-export type SessionReportCategory = keyof SessionReportData;
+export type { SessionReportCategory, SessionReportData };
 
 export interface BaseSession {
   step: string;
@@ -27,4 +23,4 @@ export interface BaseSession {
   condition: (timing: SessionTiming) => boolean;
 }
 
-export { sessionReportTemplates, sharedSession as default } from './curriculum.js';
+export { sessionReportTemplates, sharedSession as default } from './curriculum.ts';
