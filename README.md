@@ -12,7 +12,7 @@ Choose **Settings → Speech synthesis** for OpenAI GPT-4o mini TTS (the default
 
 The current session's `intro` is the spoken opening, read exactly as written. It goes straight to speech synthesis, not through the language model. Sunny pauses after each paragraph containing a question mark so the user can answer, may ask follow-up questions, and resumes the intro once a reply asks nothing further or after three answers. An intro with no question mark is followed by the session's `openingRequest` question. Its prompt and instruction fields supply the conversation system prompt sent with Venice requests. The first outline entry is selected initially.
 
-[`outline.ts`](./src/lib/sessions/outline.ts) collects the individual baby-step definitions in order, organized as `step/phase/name.ts` using lowercase, hyphenated names. Each definition has a condition accepting `sessionStart` and `previousSessionEnd` as `Date` values (or `null` for the first session). The shared condition requires at least 18 hours between the previous session's end and the new session's start.
+[`curriculum.js`](./src/lib/sessions/curriculum.js) contains the ordered session definitions, shared instructions, and common and category-specific report fields. Each session has a condition accepting `sessionStart` and `previousSessionEnd` as `Date` values (or `null` for the first session). The shared condition requires at least 18 hours between the previous session's end and the new session's start.
 
 After Clarity, the Peace phase covers Prosperity, Forgiveness, and Integrity. Each has its own structured report category.
 The Peace report templates include peace plans, forgiveness across past, present, and future, and lessons and commitments when shared.
@@ -168,9 +168,11 @@ node --experimental-strip-types --test tests/session-report.test.mjs
 ```
 
 Run the baby-step definition and timing tests with `node --test tests/baby-steps.test.mjs`.
-Session definitions spread the `base.ts` in their phase directory, which inherits the step and
-root bases. Put shared values at the appropriate level and session-specific values in the
-individual definition; later properties can override inherited values.
+Edit [`curriculum.js`](./src/lib/sessions/curriculum.js) for session content and structured
+report fields. Its shared, step, and phase values are combined with each session definition;
+later properties override inherited values. Add new sessions to the ordered outline at the end.
+In report templates, `''` represents text and `strings()` represents a list of text.
+Report-data TypeScript types are derived from the templates in that file.
 Session `prompt`, `role`, `process`, `objectives`, `rules`, and `commands` are assembled in that order for
 the system prompt. Put shared instructions in a base and override them in a child when needed.
 The root role, process, objectives, and rules apply to every session unless overridden.

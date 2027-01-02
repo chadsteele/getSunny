@@ -345,6 +345,21 @@ test('every outlined session has report guidance and carries prior structured da
   );
 });
 
+test('report requests use the curriculum report fields', async () => {
+  const { reportSystemPrompt, sessionReportTemplates } =
+    await server.ssrLoadModule('/src/lib/sessions/curriculum.js');
+  const { reportSystemPromptForSession } = await server.ssrLoadModule('/src/lib/session-report.ts');
+  const original = sessionReportTemplates.dreams.dream;
+  try {
+    sessionReportTemplates.dreams.dream = 'curriculum field';
+    const prompt = reportSystemPromptForSession(outline[0]);
+    assert.ok(prompt.startsWith(reportSystemPrompt));
+    assert.ok(prompt.includes('"dream":"curriculum field"'));
+  } finally {
+    sessionReportTemplates.dreams.dream = original;
+  }
+});
+
 test('keeps only safe reports from before a repaired reply', () => {
   memory.clear();
   const path = outline[0].path;

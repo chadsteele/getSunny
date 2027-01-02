@@ -393,7 +393,7 @@ test('restores recent, assistant-only, and timestamp-less conversations', () => 
 test('assembles session prompt sections and validates missing prompt text', async () => {
   const { sessionPrompts } = sessionStorageApi;
   const { prompt, role, process, objectives, rules } = outline[0];
-  const parent = (await server.ssrLoadModule('/src/lib/sessions/assess/clarity/base.ts')).default;
+  const parent = (await server.ssrLoadModule('/src/lib/sessions/base.ts')).default;
   assert.ok(parent.prompt.trim());
   assert.equal(prompt, parent.prompt);
   assert.ok(role?.trim());

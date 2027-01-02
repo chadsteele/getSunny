@@ -1,4 +1,4 @@
-import bigDreams from './sessions/assess/clarity/big-dreams';
+import { bigDreams } from './sessions/curriculum.js';
 import { masterMoneyUrl } from './dashboard-link';
 import { isLocalSessionHost } from './session-manager/select-session';
 import { stytch } from './stytch-client';

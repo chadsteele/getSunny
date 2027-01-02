@@ -1,30 +1,6 @@
-export const reportSystemPrompt = `Review the conversation to identify the user's preferred name, the main topics and
-key details they shared,
-their satisfaction rating from 1 to 5, and their feedback about the experience.
+import { reportSystemPrompt } from './sessions/curriculum.js';
 
-When explicitly asked to produce a session report, return only a valid JSON
-object with these fields (and reportData when requested below):
-
-{
-  "name": string or null,
-  "phonetic_name": string or null,
-  "summary": string,
-  "major_insights": string or null,
-  "remaining_topics": string or null,
-  "rank": integer from 1 to 5 or null,
-  "comments": string or null,
-  "objectiveProgress": integer from 0 to 100
-}
-
-Use only information the user actually provided. Prefer the name the user requested in the conversation.
-Do not invent a name, rating, or feedback. Use null when a value is unknown.
-Summarize the relevant details the user shared in this session, even if the session
-is incomplete or is not about a dream. Estimate objectiveProgress from the current session's
-objectives and the user's demonstrated progress in the latest session report and new conversation.
-Consider partially completed objectives; use 0 if no progress is demonstrated. Do not count Sunny's
-own suggestions or accomplishments from other sessions as the user's progress. The estimate is
-independent of the satisfaction rating. Use an empty summary only when the user
-has not shared any relevant details. Do not include markdown fences or explanatory text.`;
+export { reportSystemPrompt };
 
 export interface SessionReport {
   name: string | null;

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { access, readdir } from 'node:fs/promises';
 import test, { after, before } from 'node:test';
 import { createServer } from 'vite';
 
@@ -67,13 +66,8 @@ test('the scripted opening pauses at questions and resumes after each is discuss
   assert.equal(introProgress(segments, []), undefined);
 });
 
-test('outline exports every baby step with a matching file and distinct objectives', async () => {
-  const directory = new URL('../src/lib/sessions/', import.meta.url);
-  const expectedFiles = steps.map(
-    ({ step, phase, path }) =>
-      `${step.toLowerCase()}/${phase.toLowerCase()}/${path.split('/').at(-1).toLowerCase()}.ts`,
-  );
-  assert.equal(new Set(expectedFiles).size, steps.length);
+test('outline exports each session with a distinct path and objectives', () => {
+  assert.equal(new Set(steps.map(({ path }) => path)).size, steps.length);
   assert.equal(new Set(steps.map(({ objectives }) => objectives)).size, steps.length);
   for (const step of steps) {
     assert.ok([step.prompt, step.role, step.process, step.rules].some((text) => text?.trim()));
@@ -86,12 +80,6 @@ test('outline exports every baby step with a matching file and distinct objectiv
     assert.equal(step.condition, condition);
     assert.equal('order' in step, false);
   }
-  for (const file of expectedFiles) await access(new URL(file, directory));
-  const files = await readdir(directory, { recursive: true });
-  const definitions = files.filter(
-    (file) => file.endsWith('.ts') && file.includes('/') && !file.endsWith('/base.ts'),
-  );
-  assert.deepEqual(definitions.sort(), expectedFiles.sort());
   assert.throws(() => completeOpening('Welcome.', { ...steps[0], openingRequest: ' ' }), /opening request/);
 });
 
@@ -176,23 +164,16 @@ test('report context includes only report fields and omits usage metadata', () =
   assert.equal(reportContext(undefined), '');
 });
 
-test('sessions inherit the common values for their step and phase', async () => {
+test('sessions retain their shared instructions and phase metadata', async () => {
   const root = (await server.ssrLoadModule('/src/lib/sessions/base.ts')).default;
   assert.equal(root.condition, condition);
   for (const session of steps) {
-    const stepPath = session.step.toLowerCase();
-    const phasePath = session.phase.toLowerCase();
-    const stepBase = (await server.ssrLoadModule(`/src/lib/sessions/${stepPath}/base.ts`)).default;
-    const phaseBase = (
-      await server.ssrLoadModule(`/src/lib/sessions/${stepPath}/${phasePath}/base.ts`)
-    ).default;
-    assert.equal(stepBase.condition, root.condition);
-    assert.equal(stepBase.step, session.step);
-    assert.equal(phaseBase.condition, stepBase.condition);
-    assert.equal(phaseBase.step, stepBase.step);
-    assert.equal(phaseBase.phase, session.phase);
-    assert.equal(phaseBase.tagline, session.tagline);
-    assert.equal(session.condition, phaseBase.condition);
+    assert.equal(session.condition, root.condition);
+    assert.equal(session.role, root.role);
+    assert.ok(session.process.startsWith(root.process));
+    assert.ok(session.objectives.startsWith(root.objectives));
+    assert.ok(session.rules.startsWith(root.rules));
+    assert.ok(session.step && session.phase && session.tagline);
   }
 });
 
