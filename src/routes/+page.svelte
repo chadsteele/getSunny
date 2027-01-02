@@ -11,6 +11,7 @@
   } from '../lib/session-manager';
   import { getInitialUid } from '../lib/initial-uid';
   import { canAccessSession, checkSessionSignIn } from '../lib/session-access';
+  import { withRetries } from '../lib/retry';
   import outline from '../lib/sessions/outline';
   import { sessionDebugExpiresAt, updateSessionDebug } from '../lib/session-debug';
   import type { BabyStep } from '../lib/sessions/types';
@@ -21,6 +22,7 @@
   let showingLogs = $state(false);
   let session = $state<BabyStep | null>(null);
   let sessionNotice = $state('');
+  let progressError = $state('');
   let loadError = $state('');
   let voiceAgent = $state<VoiceAgent>();
   let sttSetting = $state<SttSetting>(defaultSttSetting());
@@ -60,9 +62,10 @@
       if (!session || !signedIn) return;
       const progress = advanceCurrentSessionIfReady(new Date(), session.path);
       if (progress) applySessionProgress(progress);
+      progressError = '';
     } catch (error) {
       console.error('[Sunny] Unable to check session progression:', error);
-      sessionNotice = 'Unable to check session progression. Please reload.';
+      progressError = 'I couldn’t update your session progress just now. I’ll keep trying.';
     }
   }
 
@@ -82,7 +85,11 @@
   async function refreshSignIn() {
     const check = ++signInCheck;
     try {
-      const verified = await checkSessionSignIn();
+      const verified = await withRetries(
+        checkSessionSignIn,
+        'Sign-in check',
+        () => check !== signInCheck,
+      );
       if (check !== signInCheck) return;
       signedIn = verified;
       signInError = '';
@@ -93,7 +100,7 @@
       if (check !== signInCheck) return;
       console.error('[Sunny] Unable to verify sign-in:', error);
       signedIn = false;
-      signInError = 'Unable to verify your sign-in. Please try again.';
+      signInError = 'I’m having trouble checking your sign-in. I’ll keep trying.';
     } finally {
       if (check === signInCheck) checkingSignIn = false;
     }
@@ -104,13 +111,18 @@
       sttSetting = loadSttSetting();
     } catch (error) {
       console.error('[Sunny] Unable to load speech recognition setting:', error);
-      settingsError = 'Unable to load the saved speech recognition setting. Choose a setting to save it.';
+      updateSttSetting(sttSetting);
     }
     try {
       ttsSetting = loadTtsSetting();
     } catch (error) {
       console.error('[Sunny] Unable to load speech synthesis setting:', error);
-      ttsSettingsError = 'Unable to load the saved speech synthesis setting. Choose a setting to save it.';
+      try {
+        saveTtsSetting(ttsSetting);
+      } catch (saveError) {
+        console.error('[Sunny] Unable to save speech synthesis setting:', saveError);
+        ttsSettingsError = 'Unable to save speech synthesis setting.';
+      }
     }
     try {
       getInitialUid();
@@ -188,7 +200,7 @@
           onSttChange={updateSttSetting}
           {ttsSetting}
           settingsError={[settingsError, ttsSettingsError].filter(Boolean).join(' ')}
-          {sessionNotice}
+          sessionNotice={sessionNotice || progressError}
           onSessionProgress={applySessionProgress}
         />
       {/key}
@@ -198,7 +210,6 @@
           <p>Checking your sign-in...</p>
         {:else if signInError}
           <p>{signInError}</p>
-          <button type="button" onclick={() => void refreshSignIn()}>Try again</button>
           <p><a href="/signin">Sign in</a></p>
         {:else}
           <p>Sign in to MasterMoney to continue this session.</p>

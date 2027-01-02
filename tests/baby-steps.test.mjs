@@ -12,8 +12,9 @@ let sessionContext;
 let messagesSinceReport;
 let hasUnreportedDialogue;
 let reportContext;
-let openingPrompt;
 let completeOpening;
+let introSegments;
+let introProgress;
 let nextSessionIfReady;
 
 before(async () => {
@@ -28,13 +29,42 @@ before(async () => {
   ({ selectSession, availableSessionPaths, nextSessionIfReady } = await server.ssrLoadModule(
     '/src/lib/session-manager/select-session.ts',
   ));
-  ({ sessionContext, messagesSinceReport, hasUnreportedDialogue, reportContext, openingPrompt, completeOpening } = await server.ssrLoadModule(
+  ({ sessionContext, messagesSinceReport, hasUnreportedDialogue, reportContext, completeOpening, introSegments, introProgress } = await server.ssrLoadModule(
     '/src/lib/session-context.ts',
   ));
 });
 
 after(async () => {
   await server?.close();
+});
+
+test('the scripted opening pauses at questions and resumes after each is discussed', () => {
+  const segments = introSegments('Hello.\n\nAny fears? Really.\n\n  \nMore.\n\nWhich one?\n\nGoodbye.');
+  assert.deepEqual(segments, ['Hello.\n\nAny fears? Really.', 'More.\n\nWhich one?', 'Goodbye.']);
+  assert.equal(completeOpening('Any fears?', { openingRequest: 'Ready?' }), 'Any fears?');
+
+  const chat = [{ role: 'assistant', content: segments[0] }];
+  const progress = () => introProgress(segments, chat);
+  const say = (role, content) => chat.push({ role, content });
+  assert.equal(progress().ready, false);
+  say('user', 'Heights.');
+  assert.equal(progress().ready, false);
+  say('assistant', 'Since when?');
+  assert.equal(progress().ready, false);
+  say('user', 'Childhood.');
+  say('assistant', 'Thank you for that.');
+  assert.deepEqual(progress(), { question: segments[0], next: segments[1], answers: 2, ready: true });
+
+  say('assistant', segments[1]);
+  assert.equal(progress().ready, false);
+  for (let answer = 0; answer < 3; answer += 1) {
+    say('user', 'Unsure.');
+    say('assistant', 'Why is that?');
+  }
+  assert.equal(progress().ready, true);
+  say('assistant', segments[2]);
+  assert.equal(progress(), undefined);
+  assert.equal(introProgress(segments, []), undefined);
 });
 
 test('outline exports every baby step with a matching file and distinct objectives', async () => {
@@ -63,77 +93,6 @@ test('outline exports every baby step with a matching file and distinct objectiv
   );
   assert.deepEqual(definitions.sort(), expectedFiles.sort());
   assert.throws(() => completeOpening('Welcome.', { ...steps[0], openingRequest: ' ' }), /opening request/);
-});
-
-test('opening includes remaining session fields, including new fields, without repeating context', () => {
-  const session = {
-    ...steps[0],
-    futureDetails: { instructions: ['first', 'second'], enabled: true },
-    extraCondition: undefined,
-  };
-  const context = sessionContext(session, undefined);
-  const payload = JSON.parse(openingPrompt(session, 'Opening script', context));
-  assert.equal(payload.opening, 'Opening script');
-  assert.deepEqual(payload.context, context);
-  for (const [key, value] of Object.entries(session)) {
-    if (key !== 'condition' && !Object.hasOwn(context.session, key) && value !== undefined) {
-      assert.deepEqual(payload.sessionDetails[key], value);
-    } else {
-      assert.equal(Object.hasOwn(payload.sessionDetails, key), false);
-    }
-  }
-  const extendedContext = {
-    ...context,
-    session: { ...context.session, futureDetails: session.futureDetails },
-  };
-  assert.equal(
-    Object.hasOwn(
-      JSON.parse(openingPrompt(session, 'Opening script', extendedContext)).sessionDetails,
-      'futureDetails',
-    ),
-    false,
-  );
-  assert.throws(
-    () => openingPrompt({ ...session, futureDetails: { invalid: () => {} } }, 'Opening', context),
-    /non-JSON value/,
-  );
-});
-
-test('opening handles optional session category and previous report data', () => {
-  const session = { ...steps[0], reportCategory: undefined };
-  const previous = {
-    path: steps[0].path,
-    report: { name: 'Sam', summary: 'A goal', rank: null, comments: null },
-  };
-  const context = sessionContext(session, previous);
-  const payload = JSON.parse(openingPrompt(session, 'Opening', context));
-  assert.equal(Object.hasOwn(payload.context.session, 'reportCategory'), false);
-  assert.equal(Object.hasOwn(payload.context.previousSession.report, 'reportData'), false);
-  assert.equal(payload.context.previousSession.report.summary, 'A goal');
-  const categorizedContext = sessionContext(steps[0], previous);
-  const categorizedPayload = JSON.parse(openingPrompt(steps[0], 'Opening', categorizedContext));
-  assert.equal(categorizedPayload.context.session.reportCategory, steps[0].reportCategory);
-  assert.equal(Object.hasOwn(categorizedPayload.context.previousSession.report, 'reportData'), false);
-
-  const reportData = { dreams: [{ dream: 'A goal' }] };
-  const withData = sessionContext(steps[0], {
-    ...previous,
-    report: { ...previous.report, reportData },
-  });
-  const withDataPayload = JSON.parse(openingPrompt(steps[0], 'Opening', withData));
-  assert.equal(withDataPayload.context.session.reportCategory, steps[0].reportCategory);
-  assert.deepEqual(withDataPayload.context.previousSession.report.reportData, reportData);
-  assert.throws(
-    () =>
-      openingPrompt(steps[0], 'Opening', {
-        ...withData,
-        previousSession: {
-          ...withData.previousSession,
-          report: { ...withData.previousSession.report, reportData: { dreams: [undefined] } },
-        },
-      }),
-    /non-JSON value/,
-  );
 });
 
 test('conversation context keeps only messages after the latest report content', () => {

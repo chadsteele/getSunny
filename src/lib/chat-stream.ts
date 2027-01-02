@@ -9,11 +9,13 @@ export interface ChatRequest {
 
 export function requestChatStream(payload: ChatRequest, signal?: AbortSignal) {
   console.log('[Sunny] LLM request:', JSON.stringify(payload));
+  // A hung request must fail so it can be retried without the user reloading.
+  const timeout = AbortSignal.timeout(60_000);
   return fetch('/.netlify/functions/chat-stream', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
-    signal,
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
 }
 

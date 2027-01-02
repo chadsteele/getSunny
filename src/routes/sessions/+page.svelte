@@ -17,6 +17,7 @@
   } from '../../lib/session-manager';
   import type { BabyStep } from '../../lib/sessions/types';
   import { canAccessSession, checkSessionSignIn } from '../../lib/session-access';
+  import { withRetries } from '../../lib/retry';
   import { sessionDebugExpiresAt, updateSessionDebug } from '../../lib/session-debug';
   import '../../styles.css';
 
@@ -60,7 +61,11 @@
   async function refreshSignIn() {
     const check = ++signInCheck;
     try {
-      const verified = await checkSessionSignIn();
+      const verified = await withRetries(
+        checkSessionSignIn,
+        'Sign-in check',
+        () => check !== signInCheck,
+      );
       if (check !== signInCheck) return;
       signedIn = verified;
       signInError = '';
@@ -68,7 +73,7 @@
       if (check !== signInCheck) return;
       console.error('[Sessions] Unable to verify sign-in:', error);
       signedIn = false;
-      signInError = 'Unable to verify your sign-in. Please try again.';
+      signInError = 'I’m having trouble checking your sign-in. I’ll keep trying.';
     } finally {
       if (check === signInCheck) checkingSignIn = false;
     }

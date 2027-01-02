@@ -9,17 +9,27 @@ export default {
   path: '/Create/Freedom/Drama',
   openingRequest: 'What situation or pattern seems to keep repeating in your life?',
   intro: `Welcome back! This session is called Drama.
-${base.intro}
-  We begin with the dramas that keep repeating. First, last time you committed to cleaning up a breakdown. How did that go?
+
+  First off, what dramas have you experienced since you started this process?  Any fights with a loved one?  Strangers?  Addictions?  Any new upsets?  Any old upsets resurface?  This is normal.  It’s your limbic system trying to reel you in.  If you had none, okay, try to remember any drama in your recent history.
+
+What beliefs have surfaced as a result of this drama?  What fears?
+
+Your identity is your best survival mechanism.  It keeps you alive by creating drama.  Literally.  Drama is the story you keep living in order to keep living.  It’s unconscious.
+
+Given this definition of identity, what are the primary fears that keep you in drama?
+
+What are the fears that keep you from your big dream?  From mastering money?
+
+Said another way, what are the primary fears that keep you and your tribe in line (alive)?
+
+How do these fears show up in your daily life?  In your relationships?  In your work?  In your habits?
 
   Please unmute your microphone when you're ready to talk and mute it when you're not.`,
   objectives:
     base.objectives +
     `
-Help the user identify the recurring drama in their life.
-Explore the situations, emotions, beliefs, and reactions that repeat.
-Separate facts from the story they have attached to those facts.
-Help them name one pattern they are ready to replace.
-Before closing, ask them to watch for that pattern tomorrow and write down when it shows up.
-`,
+Given this definition of identity, what are the primary fears that keep you in drama?
+What are the fears that keep you from your big dream?  From mastering money?
+Said another way, what are the primary fears that keep you and your tribe in line (alive)?
+How do these fears show up in your daily life?  In your relationships?  In your work?  In your habits?`
 } satisfies BabyStep;

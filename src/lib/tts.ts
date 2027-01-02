@@ -36,11 +36,12 @@ export async function prepareSpeech(
       throw new Error('Browser speech synthesis is not supported in this browser.');
     return { kind: 'browser', text };
   }
+  // A hung request must fail so it can be retried without the user reloading.
   const response = await fetch('/.netlify/functions/tts', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ text, provider: setting }),
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
   });
   return { kind: 'audio', response };
 }

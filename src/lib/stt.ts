@@ -66,7 +66,7 @@ export async function transcribe(capture: SttCapture, signal: AbortSignal) {
     method: 'POST',
     headers: { 'content-type': capture.audio.type || 'audio/webm' },
     body: capture.audio,
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
   });
   if (!response.ok) {
     throw new Error(`Transcription failed (${response.status}): ${await response.text()}`);

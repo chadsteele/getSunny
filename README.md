@@ -10,7 +10,7 @@ After two browser-recognition listening attempts are muted without a transcript 
 
 Choose **Settings → Speech synthesis** for OpenAI GPT-4o mini TTS (the default), Deepgram Aura-2 Thalia, or browser speech synthesis. The selection is saved in this browser and applies to newly queued sentences. Browser speech depends on the browser and its available voices, and may use a remote service; unsupported browsers report an error. Browser speech uses a simulated visualizer pulse and is not included in the audio cache. [`tts.ts`](./src/lib/tts.ts) selects the synthesis approach. Remote audio is prefetched independently of ordered playback and cached separately for each provider. The current OpenAI TTS model is deprecated and scheduled for shutdown on January 6, 2027; OpenAI's replacement requires a Realtime API migration.
 
-The current session's `intro` guides the spoken opening, followed by its `openingRequest` question. Its prompt and instruction fields supply the conversation system prompt sent with Venice requests. The first outline entry is selected initially.
+The current session's `intro` is the spoken opening, read exactly as written. It goes straight to speech synthesis, not through the language model. Sunny pauses after each paragraph containing a question mark so the user can answer, may ask follow-up questions, and resumes the intro once a reply asks nothing further or after three answers. An intro with no question mark is followed by the session's `openingRequest` question. Its prompt and instruction fields supply the conversation system prompt sent with Venice requests. The first outline entry is selected initially.
 
 [`outline.ts`](./src/lib/sessions/outline.ts) collects the individual baby-step definitions in order, organized as `step/phase/name.ts` using lowercase, hyphenated names. Each definition has a condition accepting `sessionStart` and `previousSessionEnd` as `Date` values (or `null` for the first session). The shared condition requires at least 18 hours between the previous session's end and the new session's start.
 
@@ -52,10 +52,12 @@ The full chat remains saved locally and no older messages are deleted by report 
 
 Reports include `totalTimeSeconds` (elapsed time between the first and last visible messages of the current baby-step chat, including pauses and time away), `totalTokens` (input plus output), and `totalEstimatedCostUsd`. Time is `null` when either timestamp is unavailable or out of order. Restarting clears the visible chat and starts a new elapsed-time span; usage and cost totals continue to include all recorded requests for the baby step, including prior restarts. Token and cost totals may be estimated or incomplete, as indicated by the usage details below.
 
-When starting or restarting a session, Sunny sends the current session details and the selected prior report to Venice to generate a spoken and displayed intro. The prior report is the latest saved report for the preceding outline session, or, if absent, the report from the most recently active different session (based on its last chat timestamp, or report time if unavailable). Continuing an existing chat does not generate a new intro. This context is also supplied to conversation and report requests; report usage and other chat histories are not included. Intro generation is included in session usage.
-
-Intro generation also receives the session's other defined fields, including future fields, as
-structured data. The local availability condition is excluded; additional fields must be JSON-serializable.
+When starting or restarting a session, Sunny speaks the scripted intro as described above.
+Continuing an existing chat does not replay it, though an unfinished intro resumes. Conversation and
+report requests receive the current session details and the selected prior report as context. The
+prior report is the latest saved report for the preceding outline session, or, if absent, the report
+from the most recently active different session (based on its last chat timestamp, or report time if
+unavailable). Report usage and other chat histories are not included.
 
 Language-model messages use JSON. Spoken replies contain a `text` field and may include an `ask`
 field or other metadata; only `text` is displayed and spoken. Metadata is logged but does not
